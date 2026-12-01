@@ -11,11 +11,7 @@
     </parent>
 
     <artifactId>ingestion-service</artifactId>
-    <name>Ingestion Service - downloads books into the datalake (#3)</name>
-
-    <properties>
-        <main.class>es.ulpgc.piedata.ingestion.IngestionApp</main.class>
-    </properties>
+    <name>Crawling library - download, split and datalake storage used by the worker crawl role (Stage 3 #3)</name>
 
     <dependencies>
         <dependency>
@@ -25,15 +21,6 @@
         <dependency>
             <groupId>org.slf4j</groupId>
             <artifactId>slf4j-simple</artifactId>
-        </dependency>
-        <dependency>
-            <groupId>org.apache.activemq</groupId>
-            <artifactId>activemq-broker</artifactId>
-            <scope>test</scope>
-        </dependency>
-        <dependency>
-            <groupId>org.apache.activemq</groupId>
-            <artifactId>activemq-kahadb-store</artifactId>
             <scope>test</scope>
         </dependency>
         <dependency>
@@ -42,14 +29,4 @@
             <scope>test</scope>
         </dependency>
     </dependencies>
-
-    <build>
-        <finalName>ingestion-service</finalName>
-        <plugins>
-            <plugin>
-                <groupId>org.apache.maven.plugins</groupId>
-                <artifactId>maven-shade-plugin</artifactId>
-            </plugin>
-        </plugins>
-    </build>
 </project>

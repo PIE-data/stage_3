@@ -59,16 +59,6 @@ class StatsTest {
         assertEquals(-1, SearchLoad.total("{\"error\":\"x\"}"));
     }
 
-    @Test
-    void ingestionThroughputFromBrokerSamples() {
-        List<String> rows = List.of(
-                "0,books.downloaded,0,10,10,0,1.0",
-                "1000,books.downloaded,0,14,14,0,1.0",
-                "1000,ingest.requests,5,20,15,1,2.0",
-                "2000,books.downloaded,0,20,20,0,1.0",
-                "3000,books.downloaded,0,20,20,0,1.0");
-        assertEquals(5.0, PipelineLoad.ingestionThroughput(rows));   // 10 books between t=0 and t=2 s
-    }
 
     @Test
     void flattenKeepsOnlyNumbers() {

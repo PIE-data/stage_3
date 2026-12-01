@@ -1,3 +1,0 @@
-search-1 3382 running
-search-2 3422 running
-gateway 3462 running

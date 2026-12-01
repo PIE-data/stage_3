@@ -11,11 +11,7 @@
     </parent>
 
     <artifactId>search-service</artifactId>
-    <name>Search Service - front-end API over the published datamart (#5)</name>
-
-    <properties>
-        <main.class>es.ulpgc.piedata.search.SearchApp</main.class>
-    </properties>
+    <name>Search library - query parsing and TF-IDF ranking used by the worker search role (Stage 3 #4, #5)</name>
 
     <dependencies>
         <dependency>
@@ -26,6 +22,7 @@
         <dependency>
             <groupId>org.slf4j</groupId>
             <artifactId>slf4j-simple</artifactId>
+            <scope>test</scope>
         </dependency>
 
         <dependency>
@@ -34,14 +31,4 @@
             <scope>test</scope>
         </dependency>
     </dependencies>
-
-    <build>
-        <finalName>search-service</finalName>
-        <plugins>
-            <plugin>
-                <groupId>org.apache.maven.plugins</groupId>
-                <artifactId>maven-shade-plugin</artifactId>
-            </plugin>
-        </plugins>
-    </build>
 </project>
