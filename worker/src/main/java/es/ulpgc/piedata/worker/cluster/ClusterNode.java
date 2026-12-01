@@ -1,0 +1,114 @@
+package es.ulpgc.piedata.worker.cluster;
+
+import com.hazelcast.cluster.Member;
+import com.hazelcast.config.Config;
+import com.hazelcast.config.JoinConfig;
+import com.hazelcast.config.NetworkConfig;
+import com.hazelcast.core.Hazelcast;
+import com.hazelcast.core.HazelcastInstance;
+import com.hazelcast.core.LifecycleEvent;
+import es.ulpgc.piedata.worker.WorkerConfig;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
+
+import java.util.ArrayList;
+import java.util.LinkedHashMap;
+import java.util.List;
+import java.util.Map;
+
+/**
+ * The Hazelcast member embedded in every worker (docs/COORDINATION.md section 2).
+ *
+ * <p>Discovery is an explicit TCP-IP member list ({@code hz.members}); multicast is disabled
+ * because Wi-Fi and WSL networks often drop it. Each member publishes its node, worker and roles
+ * as member attributes, so any member can tell which machine and process holds a partition or
+ * runs a task.
+ */
+public final class ClusterNode {
+
+    private static final Logger LOG = LoggerFactory.getLogger(ClusterNode.class);
+
+    public static final String ATTR_NODE = "node_id";
+    public static final String ATTR_WORKER = "worker_id";
+    public static final String ATTR_ROLES = "roles";
+    public static final String ATTR_HTTP = "http";
+
+    private ClusterNode() {
+    }
+
+    public static Config config(WorkerConfig c) {
+        Config config = new Config();
+        config.setClusterName(c.clusterName());
+        config.setInstanceName("worker-" + c.workerId());
+        // Hazelcast logs through SLF4J, so its lines are JSON with node_id/worker_id too.
+        config.setProperty("hazelcast.logging.type", "slf4j");
+        config.setProperty("hazelcast.phone.home.enabled", "false");
+        // The worker closes Hazelcast itself, after the HTTP server and the roles.
+        config.setProperty("hazelcast.shutdownhook.enabled", "false");
+        config.setProperty("hazelcast.wait.seconds.before.join", String.valueOf(c.hzJoinWaitSeconds()));
+
+        NetworkConfig net = config.getNetworkConfig();
+        net.setPort(c.hzPort());
+        net.setPortAutoIncrement(c.hzPortCount() > 1);
+        net.setPortCount(c.hzPortCount());
+        net.setPublicAddress(c.hzInterface());
+        net.getInterfaces().setEnabled(false);
+
+        JoinConfig join = net.getJoin();
+        join.getMulticastConfig().setEnabled(false);
+        join.getAutoDetectionConfig().setEnabled(false);
+        join.getTcpIpConfig().setEnabled(true).setMembers(new ArrayList<>(c.hzMembers()));
+
+        config.getMemberAttributeConfig()
+                .setAttribute(ATTR_NODE, c.nodeId())
+                .setAttribute(ATTR_WORKER, c.workerId())
+                .setAttribute(ATTR_ROLES, c.rolesText())
+                .setAttribute(ATTR_HTTP, c.advertiseHost() + ":" + c.httpPort());
+        return config;
+    }
+
+    public static HazelcastInstance start(WorkerConfig c) {
+        HazelcastInstance hz = Hazelcast.newHazelcastInstance(config(c));
+        hz.getLifecycleService().addLifecycleListener(e -> {
+            if (e.getState() != LifecycleEvent.LifecycleState.STARTED) {
+                LOG.info("hazelcast lifecycle {}", e.getState());
+            }
+        });
+        hz.getCluster().addMembershipListener(new com.hazelcast.cluster.MembershipListener() {
+            @Override
+            public void memberAdded(com.hazelcast.cluster.MembershipEvent e) {
+                LOG.info("cluster member joined: {} (members now {})", describe(e.getMember()), e.getMembers().size());
+            }
+
+            @Override
+            public void memberRemoved(com.hazelcast.cluster.MembershipEvent e) {
+                LOG.warn("cluster member left: {} (members now {})", describe(e.getMember()), e.getMembers().size());
+            }
+        });
+        LOG.info("hazelcast member {} in cluster '{}' with {} member(s)",
+                hz.getCluster().getLocalMember().getAddress(), c.clusterName(), hz.getCluster().getMembers().size());
+        return hz;
+    }
+
+    /** One entry per member, for /status and logs. */
+    public static List<Map<String, Object>> members(HazelcastInstance hz) {
+        List<Map<String, Object>> out = new ArrayList<>();
+        Member local = hz.getCluster().getLocalMember();
+        for (Member m : hz.getCluster().getMembers()) {
+            Map<String, Object> e = new LinkedHashMap<>();
+            e.put("address", m.getAddress().toString());
+            e.put("node_id", m.getAttribute(ATTR_NODE));
+            e.put("worker_id", m.getAttribute(ATTR_WORKER));
+            e.put("roles", m.getAttribute(ATTR_ROLES));
+            e.put("http", m.getAttribute(ATTR_HTTP));
+            e.put("local", m.equals(local));
+            out.add(e);
+        }
+        return out;
+    }
+
+    static String describe(Member m) {
+        return m.getAttribute(ATTR_NODE) + "/" + m.getAttribute(ATTR_WORKER) + " " + m.getAddress()
+                + " roles=" + m.getAttribute(ATTR_ROLES);
+    }
+}

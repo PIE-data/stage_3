@@ -15,6 +15,7 @@
         <module>ingestion-service</module>
         <module>indexing-service</module>
         <module>search-service</module>
+        <module>worker</module>
         <module>bench-client</module>
     </modules>
 
@@ -28,6 +29,9 @@
         <junit.version>5.10.2</junit.version>
         <jmh.version>1.37</jmh.version>
         <sqlite-jdbc.version>3.46.1.0</sqlite-jdbc.version>
+        <hazelcast.version>5.5.0</hazelcast.version>
+        <logback.version>1.5.12</logback.version>
+        <logstash-encoder.version>8.0</logstash-encoder.version>
 
         <!-- JMH run settings (brief section 6.3); override with -Djmh.include=... etc. -->
         <jmh.include>.*</jmh.include>
@@ -63,6 +67,36 @@
                 <groupId>org.slf4j</groupId>
                 <artifactId>slf4j-simple</artifactId>
                 <version>${slf4j.version}</version>
+            </dependency>
+            <dependency>
+                <groupId>es.ulpgc.piedata</groupId>
+                <artifactId>ingestion-service</artifactId>
+                <version>${project.version}</version>
+            </dependency>
+            <dependency>
+                <groupId>es.ulpgc.piedata</groupId>
+                <artifactId>indexing-service</artifactId>
+                <version>${project.version}</version>
+            </dependency>
+            <dependency>
+                <groupId>es.ulpgc.piedata</groupId>
+                <artifactId>search-service</artifactId>
+                <version>${project.version}</version>
+            </dependency>
+            <dependency>
+                <groupId>com.hazelcast</groupId>
+                <artifactId>hazelcast</artifactId>
+                <version>${hazelcast.version}</version>
+            </dependency>
+            <dependency>
+                <groupId>ch.qos.logback</groupId>
+                <artifactId>logback-classic</artifactId>
+                <version>${logback.version}</version>
+            </dependency>
+            <dependency>
+                <groupId>net.logstash.logback</groupId>
+                <artifactId>logstash-logback-encoder</artifactId>
+                <version>${logstash-encoder.version}</version>
             </dependency>
             <dependency>
                 <groupId>org.junit.jupiter</groupId>

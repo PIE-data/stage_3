@@ -1,0 +1,120 @@
+# Coordination and state — Stage 3
+
+Status: **binding contract** between #2 (implements it) and #3, #4, #5 (use it). Change it only
+through a pull request approved by the affected owners. Replaces the Stage 2 `EVENTS.md`.
+
+## 1. Principles
+
+- All shared state lives in Hazelcast maps embedded in the workers. There is no broker and no
+  shared folder.
+- Every task is **claimed with a lease**. A worker that dies stops renewing its lease; any other
+  worker takes the task over when the lease expires (brief §2.3: find, claim, report, resume).
+- Processing is **at least once**. Every step is idempotent, so a repeated step wastes work but
+  never corrupts data (same rule as Stage 2, EVENTS.md §4).
+- Ordering rule: an `index` task exists **only after** its document is stored with its checksum
+  (brief §2.3: "an indexer may receive work only once the corresponding document is ready").
+
+## 2. Cluster membership
+
+- One Hazelcast member per worker (`ClusterNode`), cluster name `hz.cluster.name`.
+- Discovery: explicit TCP-IP member list `hz.members`; multicast disabled.
+- Member attributes: `node_id`, `worker_id`, `roles`, `http` (`host:port`), so any member can say
+  which machine and process owns a partition or ran a task.
+- Default map settings: `backup-count=1` (synchronous): every entry exists on two members. With one
+  worker per machine the backup is on the other machine.
+
+## 3. Tasks
+
+### 3.1 Map `tasks`
+
+Key: `"<type>:<book_id>"`, e.g. `crawl:1342`, `index:1342`. One task per book and type: requesting
+the same book twice is a no-op (`putIfAbsent`).
+
+| Field | Type | Meaning |
+|---|---|---|
+| `task_id` | string | = key |
+| `type` | `crawl` \| `index` | role that executes it |
+| `book_id` | long | Gutenberg id |
+| `job_id` | string | job that created it (§5) |
+| `state` | `PENDING` \| `CLAIMED` \| `DONE` \| `FAILED` | |
+| `owner_node`, `owner_worker` | string | set while `CLAIMED`, kept after `DONE`/`FAILED` for the evidence |
+| `lease_until_ms` | long | wall-clock deadline of the current claim |
+| `attempt` | int | incremented at every claim; also the **fencing token** |
+| `created_at`, `updated_at` | ISO 8601 UTC | |
+| `last_error` | string | reason of the last failure |
+
+### 3.2 State machine
+
+```
+PENDING --claim--> CLAIMED --complete(attempt)--> DONE
+   ^                  |  \--fail(attempt, permanent)--> FAILED
+   |                  |---fail(attempt, transient)----> PENDING (or FAILED after max attempts)
+   +--lease expired---+   (reaper)
+```
+
+- **claim**: EntryProcessor on the task's partition owner: only if `state == PENDING`; sets
+  `CLAIMED`, owner, `attempt + 1`, `lease_until_ms = now + lease`. Atomic: two workers can never
+  both win.
+- **renew**: EntryProcessor, only if owner and `attempt` match.
+- **complete / fail**: EntryProcessor, only if owner and `attempt` match. A worker whose lease
+  expired and whose task was re-claimed cannot overwrite the new owner's result.
+- **reaper**: every worker, every `reaper.interval` (5 s), on its **local** entries only
+  (`localKeySet`), so the work is spread and each entry is checked by its owner: `CLAIMED` with
+  `lease_until_ms < now` becomes `PENDING` (or `FAILED` after `max.attempts`), and the line
+  `lease expired, requeued` with old owner and attempt is logged.
+
+Defaults (configurable): lease 30 s, renewal every 10 s, `max.attempts` 5. Permanent failures
+(book not on the source, Gutenberg markers missing — Stage 2 `failed_books` codes) go to `FAILED`
+at once.
+
+Clock note: leases compare wall clocks of different machines. Machines must be NTP-synchronised;
+skew is measured by `scripts/check-cluster.sh` and must stay well below the lease (target < 1 s).
+
+### 3.3 Finding work
+
+A worker with role `crawl` (or `index`) asks for `PENDING` tasks of its type with a predicate
+query (index on `state` and `type`), takes a small batch of keys, and tries to claim them one by
+one. Losing a claim race is normal and silent.
+
+## 4. Documents
+
+Map `documents`, key `book_id` (long):
+
+| Field | Meaning |
+|---|---|
+| `book_id` | |
+| `header`, `body` | text exactly as produced by the Stage 2 splitter |
+| `header_sha256`, `body_sha256` | hex SHA-256 of the UTF-8 bytes; checked by the indexer and by `reconcile.py` (#9) |
+| `crawled_by_node`, `crawled_by_worker`, `stored_at` | evidence |
+
+- The crawler writes the document with `put` (returns after the synchronous backup is written),
+  then creates the index task, then completes the crawl task. A crash between these steps leads to
+  a re-crawl of the same book: same content, same checksum, `putIfAbsent` on the index task.
+- Durability: two copies in memory (owner + backup) **plus** a copy on the local disk of the
+  crawling worker (Stage 2 hash layout under `data.dir/datalake/`). A worker that restarts can
+  reload its local files. Losing both members at once loses the in-memory copies; this is beyond
+  the declared tolerance.
+
+## 5. Jobs (replaces the Stage 2 feeder)
+
+`POST /admin/jobs?manifest=<100|1000|path>&count=N` on any worker creates one `crawl` task per book
+(skipping books already `DONE`) and returns a `job_id`. `GET /admin/jobs/{id}` reports counts per
+state. Internal route, not exposed by the gateway.
+
+## 6. Faults and what survives them
+
+| Fault | Tasks | Documents | Expected behaviour |
+|---|---|---|---|
+| Worker process killed (1 of 2 machines) | backups promoted; claimed tasks requeued after the lease | backups promoted | work continues on the other machine; no loss |
+| Machine disconnected | same as above after the Hazelcast heartbeat timeout | same | as above; when it returns it rejoins and receives partitions again |
+| Network partition between the 2 machines | each side continues alone (split brain) | each side keeps its own copy | **limit test**: after healing, Hazelcast merges (`PassThroughMergePolicy` / latest update); duplicates possible, checked by `reconcile.py` |
+| Both machines lost | — | in-memory copies lost; local disk copies remain | beyond tolerance |
+
+With 2 members there is no majority, so split-brain protection (quorum) cannot be enabled
+without stopping the cluster on any single loss. This is a declared limit (ARCHITECTURE.md §7).
+
+## 7. Evidence written to the logs
+
+Every task step logs one line with `task_id` in the MDC: `claimed`, `renewed` (debug), `completed`,
+`failed`, `lease expired, requeued`. Together with `node_id`/`worker_id` on every line these give
+the node-by-task matrix (#9) and the takeover timelines (#7).

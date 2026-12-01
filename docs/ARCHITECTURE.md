@@ -1,159 +1,168 @@
-# Architecture — Stage 2
+# Architecture — Stage 3
 
 Status: **binding contract** for issues #2–#9. Change it only through a pull request that every
-affected owner approves. Companion contracts: [DATAMART.md](DATAMART.md) (storage shared by
-Indexing and Search) and [EVENTS.md](EVENTS.md) (broker messages).
+affected owner approves. Companion contracts: [COORDINATION.md](COORDINATION.md) (tasks and
+documents), [INDEX.md](INDEX.md) (index placement and visibility in designs A and B),
+[NETWORK.md](NETWORK.md) (local mode and the two machines), [DATAMART.md](DATAMART.md) (SQLite
+schema, reused by design A).
 
-## 1. Goal in one paragraph
+## 1. What changes from Stage 2
 
-The Stage 1 pipeline (download → split → index → query) becomes independent Java processes that
-run on **one machine**. They cooperate by **choreography**: each service reacts to messages on an
-ActiveMQ broker and publishes a message when its own work is complete. No central controller
-decides the order; the order is enforced by the messages themselves (a book can only be indexed
-after a `books.downloaded` message exists for it, and that message is only sent after the files
-are complete). The front-end talks only to the Search API, through a gateway.
+Stage 2 ran the pipeline as separate Java processes on one machine, coordinated by choreography
+through an ActiveMQ broker, with one shared `data/` folder and one SQLite datamart. Stage 3 runs the
+same pipeline on a **cluster of physical machines**, with every service replicated on at least two
+machines (brief §2.1). Section 8 of the Stage 2 architecture listed what depended on a single host;
+this is how each item is replaced:
 
-## 2. Components
+| Stage 2 (one host) | Stage 3 (cluster) | Where |
+|---|---|---|
+| `localhost` addresses | real addresses; workers register in Consul | #6 |
+| Shared `data/` folder | documents in a replicated Hazelcast map + local disk copy | COORDINATION.md §4 |
+| File locks, atomic rename between replicas | task claims with leases in Hazelcast | COORDINATION.md §3 |
+| Embedded single broker (single point of failure) | task state in Hazelcast, replicated on two members | COORDINATION.md |
+| One SQLite file, one writer | A: one SQLite copy per search worker · B: partitioned in-memory index | INDEX.md |
+| nginx with a static upstream | nginx upstream rendered by Consul Template from ready instances | #6 |
+| Three jars (ingestion, indexing, search) | **one jar `worker.jar`**, roles chosen by configuration | §4 |
 
-| Process | Responsibility | Port | Replicas | Writes | Reads |
-|---|---|---|---|---|---|
-| `broker` | Embedded ActiveMQ broker, persistent messages | 61616 | 1 | broker store | – |
-| `feeder` | Chooses which books to ingest, reports progress | 7004 | 1 | broker | Ingestion API |
-| `ingestion-service` | Downloads and splits books into the datalake | 7001 | 1..N | datalake, `control/` | Gutenberg / mirror |
-| `indexing-service` | Builds metadata + inverted index | 7002 | 1..N | datamart | datalake |
-| `search-service` | Front-end search API | 7003, 7013, 7023… | 1..N | – | datamart (read-only) |
-| gateway (nginx) | Single front-end entry point, round-robin over Search replicas | 8080 | 1 | – | – |
+Unchanged and reused: tokenizer, header parser, splitter, downloader, `BookIndexer`, TF-IDF ranking,
+golden tests (`spec/`), the four-layer configuration (`AppConfig`) and the HTTP conventions
+(`ServiceServer`).
 
-Every Java process is one executable jar (`<module>/target/<module>.jar`) configured as described
-in the README (defaults < `CONFIG_FILE` < environment variables < `-D`).
+## 2. The two compared designs
 
-## 3. Diagram
+Both designs share everything in this document except **where the inverted index lives and how an
+update reaches the search instances** (brief §3). Crawling, coordination, document storage, gateway,
+tokenizer, corpus, query set and ranking formula are identical, so a difference in the measurements
+can be attributed to that decision (brief §4.1).
+
+| | Design A — complete local index copies | Design B — distributed in-memory index |
+|---|---|---|
+| Index placement | every search worker holds a full SQLite copy on its own disk | one logical index partitioned over the RAM of all members, 1 backup per partition |
+| Update propagation | indexers publish versioned **deltas**; each search worker applies them to its copy | indexers update the shared partitions directly |
+| Query computation | local only (no network during a query) | postings fetched from (or scored on) the members that own them |
+| Visible to search when | the worker has applied the delta (local version) | the book's `visible` flag is set |
+| Expected strength | query latency, independence from other members during a query | freshness, total memory |
+| Expected cost | N copies of the index, publication delay, bootstrap of a new copy | remote access, rebalancing when a member leaves |
+
+Details and exact rules: [INDEX.md](INDEX.md).
+
+## 3. Diagrams
+
+### 3.1 Physical deployment (both designs)
 
 ```mermaid
 flowchart LR
-    FE["Front-end / HTTP client"] -->|"GET /search (public API)"| GW["gateway :8080<br/>nginx"]
-    GW --> S1["search #1"]
-    GW --> S2["search #2"]
-
-    subgraph Broker["broker :61616 (ActiveMQ)"]
-        Q1[["queue<br/>ingest.requests"]]
-        Q2[["queue<br/>books.downloaded"]]
-        T1(["topic<br/>books.indexed"])
+    C["clients / bench-client"] -->|"GET /api/search, /documents/..."| GW
+    subgraph M1["machine 1 — Andrea's laptop"]
+        GW["gateway: nginx + Consul Template<br/>(supporting)"]
+        CS["Consul server<br/>(supporting)"]
+        MR["corpus mirror<br/>(supporting)"]
+        W1["worker-1<br/>roles crawl,index,search<br/>+ Hazelcast member"]
     end
-
-    FD["feeder"] -->|publish| Q1
-    Q1 -->|consume| I1["ingestion #1"]
-    Q1 -->|consume| I2["ingestion #2"]
-    I1 & I2 -->|"write (atomic rename)"| DL[("datalake + control/")]
-    I1 & I2 -->|publish| Q2
-    Q2 -->|consume| X1["indexing #1"]
-    Q2 -->|consume| X2["indexing #2"]
-    DL -->|read| X1 & X2
-    X1 & X2 -->|"write (1 transaction per book)"| DM[("datamart.db<br/>SQLite WAL")]
-    X1 & X2 -->|publish| T1
-    T1 -->|progress| FD
-    DM -->|"read-only"| S1 & S2
-    FD -.->|"GET /ingest/list (internal HTTP)"| I1
+    subgraph M2["machine 2 — Ivan's laptop"]
+        CA["Consul agent<br/>(supporting)"]
+        W2["worker-2<br/>roles crawl,index,search<br/>+ Hazelcast member"]
+    end
+    GW -->|"ready instances only"| W1 & W2
+    W1 <-->|"Hazelcast TCP 5701"| W2
+    W1 -. register + checks .-> CS
+    W2 -. register + checks .-> CA
+    CA -. gossip .-> CS
+    W1 & W2 -->|crawl| MR
 ```
 
-Legend: solid arrows into the gateway are the **public** API; everything else is internal.
-Each box marked `#1`, `#2` is a **replica** (separate process). Threads live inside a box and are
-described in §6.
+Each service (crawl, index, search) has at least one instance on each machine, so at least two
+instances on distinct physical computers (brief §2.1). More workers per machine are **process
+scaling** and are reported as such. Supporting infrastructure (gateway, Consul, mirror) is not an
+application worker and is listed separately (brief §2.2).
 
-## 4. Life of a book
+### 3.2 Life of a book (both designs)
 
-| Step | Who | Effect | Made durable in |
-|---|---|---|---|
-| 1. requested | feeder (or `POST /ingest/{id}`) | message on `ingest.requests` | broker store |
-| 2. downloaded | an ingestion replica | header + body + receipt written | datalake, `control/ingestion/` |
-| 3. announced | same replica | message on `books.downloaded` | broker store |
-| 4. indexed | an indexing replica | metadata + postings committed | `datamart.db` (one transaction) |
-| 5. searchable | – | visible to every new Search read transaction | same commit as step 4 |
-| 6. reported | same indexing replica | message on `books.indexed` | – (informational) |
-
-Rules that make this correct:
-
-- **Ingestion before indexing**: step 3 is sent only after step 2 is fully on disk (atomic writes,
-  then receipt). Indexing never scans the datalake on its own; it only reacts to step 3.
-- **Consistent search**: steps 4 and 5 are the same SQLite commit. A Search request runs in one
-  read transaction, so it sees either all of a book or none of it.
-- **No duplicates**: every consumer is idempotent (re-ingesting rewrites identical files;
-  re-indexing replaces the book's rows). Duplicated messages therefore waste work but never corrupt
-  data. Details in EVENTS.md §4.
-- **Crashes**: a message is acknowledged only after the work and the next message are committed,
-  so a process that dies mid-way leaves its message in the broker for another replica. Details in
-  EVENTS.md §5.
-
-## 5. Storage on disk
-
-Everything lives under the workspace root `data.dir` (default `./data`), shared by all processes
-on the host:
-
-```
-data/
-├── datalake/<id6[0:2]>/<id6[2:4]>/<id>.header.txt   # Stage 1 "hash" layout (SPEC §4)
-├── datalake/<id6[0:2]>/<id6[2:4]>/<id>.body.txt
-├── control/
-│   ├── ingestion/hash/<id>.json        # receipt = "book is complete" marker (SPEC §1.2)
-│   ├── claims/<id>.lock                # per-book lock held while a replica downloads it
-│   └── failed_books.txt                # <id>\t<REASON>\t<ISO8601>, permanent failures
-├── datamarts/datamart.db               # metadata + inverted index (DATAMART.md)
-└── broker/                             # ActiveMQ KahaDB store
+```mermaid
+sequenceDiagram
+    participant J as job submitter
+    participant T as tasks (IMap)
+    participant Cr as crawl role (any worker)
+    participant D as documents (IMap)
+    participant Ix as index role (any worker)
+    participant S as search role (any worker)
+    J->>T: crawl:<id> PENDING
+    Cr->>T: claim (lease)
+    Cr->>D: put document + sha256 (sync backup)
+    Cr->>T: putIfAbsent index:<id> PENDING, then crawl:<id> DONE
+    Ix->>T: claim index:<id> (lease)
+    Ix->>D: get document
+    Ix->>Ix: tokenize + build postings (Stage 2 BookIndexer)
+    alt design A
+        Ix->>T: publish delta vN, index:<id> DONE
+        S->>S: apply delta vN to local SQLite copy
+    else design B
+        Ix->>Ix: merge postings into partitions, set visible
+        S->>S: read partitions at query time
+    end
 ```
 
-The `hash` layout is the Stage 1 winner for lookup by id, which is the only datalake access
-Stage 2 needs (Indexing reads one book at a time, by id).
+## 4. Workers and roles
 
-## 6. Processes, replicas and threads
+A **worker** is one JVM running `worker.jar`. It always contains:
 
-| Service | Replicas | Threads inside one replica | Shared state and its protection |
-|---|---|---|---|
-| ingestion | 1..N, competing consumers on `ingest.requests` | `consumer.threads` consumer sessions (default 4) + Jetty request threads | Per-book lock: OS file lock `control/claims/<id>.lock` between replicas + in-process lock between threads; atomic rename for every file |
-| indexing | 1..N, competing consumers on `books.downloaded` | `consumer.threads` consumer sessions (default 2) + Jetty threads | SQLite: one writer at a time (`BEGIN IMMEDIATE` + `busy_timeout`) |
-| search | 1..N behind the gateway | Jetty request threads `server.threads.min/max` (default 8/250) | None written; read-only connections, one read transaction per request |
-| feeder | 1 | 1 publisher + Jetty threads | – |
-| broker | 1 | ActiveMQ internal | KahaDB |
+- a Hazelcast member (shared state, coordination, design B index);
+- an HTTP server (internal API, health checks, search routes);
+- one runner per configured role.
 
-- **Replicas** add processes; the broker distributes messages among them (prefetch 1, so a busy
-  replica does not hoard messages). The gateway distributes HTTP requests among Search replicas.
-- **Threads** add concurrency inside one process. An in-process lock protects threads of one
-  process only, so every rule that must hold *between replicas* uses an OS-level mechanism
-  (file lock, atomic rename, SQLite locking, broker delivery).
-- Expected contention, to be measured in #8: SQLite allows **one writer at a time**, so adding
-  Indexing replicas helps only while parsing and tokenizing dominate over the write; adding
-  Ingestion replicas helps until the network or the disk saturates; adding Search replicas helps
-  until the CPU saturates (all replicas share the same cores).
-
-## 7. Public, internal and operational interfaces
-
-| Kind | Consumer | Provider | Defined in |
-|---|---|---|---|
-| Public (front-end) | browser / HTTP client via gateway | search-service | issue #5, `api/openapi.yaml` |
-| Internal HTTP | feeder | ingestion-service (`GET /ingest/list`) | `api/openapi.yaml` |
-| Internal messages | services | broker | [EVENTS.md](EVENTS.md) |
-| Shared storage | indexing (write), search (read) | `datamart.db` | [DATAMART.md](DATAMART.md) |
-| Operational | operators, scripts, benchmarks | every service: `GET /status`; admin routes such as `POST /index/rebuild` | `api/openapi.yaml` |
-
-The front-end never reads files, the database or the broker directly. CORS is enabled on Search
-because a browser front-end may be served from another origin.
-
-## 8. What depends on a single host (input for the Stage 3 report)
-
-| Assumption | Why it works now | What changes on a cluster |
+| Setting | Meaning | Example |
 |---|---|---|
-| `localhost` addresses | all processes on one machine | real host names, service discovery |
-| Shared `data/` directory | one file system | shared/distributed storage or data sent through messages |
-| File locks and atomic rename | one kernel | distributed locking or ownership by partition |
-| SQLite single file, one writer | one disk | a database server or a partitioned index |
-| Embedded single broker | one process | broker cluster / network of brokers |
-| nginx on one host | one machine | load balancer in front of nodes |
+| `WORKER_ROLES` | any non-empty subset of `crawl,index,search` | `crawl,search` |
+| `NODE_ID` | physical machine name (default: host name) | `laptop-andrea` |
+| `WORKER_ID` | process identity (default: new UUID at each start) | `3f2c…` |
+| `DESIGN` | `A` or `B` | `B` |
+| `SERVER_PORT`, `ADVERTISE_HOST` | HTTP port and the address other machines use | `7100`, `192.168.1.10` |
+| `HZ_MEMBERS`, `HZ_PORT` | Hazelcast member list (TCP-IP, no multicast) and port | `192.168.1.10,192.168.1.11` |
 
-## 9. Decisions and reasons
+All keys and defaults: `worker/src/main/resources/worker.properties`. A worker takes another role
+by changing `WORKER_ROLES` and restarting: no source change (brief §2.2). Roles are plugged in by
+`RoleFactory` (one place for #3, #4, #5); until then each role is a placeholder that is always ready.
 
-| Decision | Reason |
-|---|---|
-| Choreography with a broker (not a Control Module) | No single point of failure; replicas are just more consumers; acknowledgements and redelivery come from the broker; the same design moves to Stage 3. |
-| ActiveMQ Classic, embedded in its own jar | Pure Java, no Docker or separate installation on the Stage 2 machine. |
-| SQLite (one file for metadata and index) | Transactions give atomic, consistent publication of each book; WAL lets readers work while one writer writes; the schema is the Stage 1 one, already benchmarked. |
-| Stage 1 `hash` datalake layout | Fastest lookup by id in Stage 1 (E2). |
-| Java port checked against Stage 1 oracles | `tokens_20.jsonl` and the canonical-export hash prove the Java code behaves exactly like Stage 1. |
+Every log line is one JSON object with `node_id`, `worker_id`, `design`, `roles` and, when present,
+`task_id` (task being processed) and `request_id` (HTTP request). These fields are the evidence for
+the node-by-task matrix (#9) and the fault timelines (#7).
+
+## 5. Processes, replicas, threads
+
+| Thing | Count | Notes |
+|---|---|---|
+| Physical machines | 2 | Andrea's and Ivan's laptops (official runs). Local mode: 1 (development only). |
+| Workers per machine | 1 (baseline) … 3 | more than one = process scaling |
+| Hazelcast members | = workers | embedded; partition backups always on another member, on another machine when possible |
+| Role threads | per role, set by #3–#5 | e.g. crawl task loops, design A sync thread |
+| HTTP threads per worker | `server.threads.min/max` (8/64) | Jetty |
+| Data replicas | documents: 2 copies (owner + 1 backup) · A: 1 index copy per search worker · B: 2 copies per partition | brief §2.1: data replicas are not service replicas |
+
+## 6. Interfaces
+
+| Kind | Route / channel | Reached by | Defined in |
+|---|---|---|---|
+| Public search API | `GET /api/search?q=...` and `GET /documents/{w1}+{w2}` on the gateway | clients, professor's load client | #6 (path translation documented there) |
+| Search on a worker | `GET /search?q=...` | gateway only | #4, #5 |
+| Health | `GET /health/live`, `GET /health/ready` | Consul checks | this document, #6 |
+| Status | `GET /status` (identity, roles, cluster members, role status) | scripts, operators | this document |
+| Admin | `/admin/...` (jobs, rebuild) | scripts, operators | #2 |
+| Shared state | Hazelcast maps listed in COORDINATION.md and INDEX.md | workers | those documents |
+
+Every response carries `X-Request-ID` (the gateway's, or a new one) and `X-Served-By`
+(`node_id/worker_id`). Health, status and admin routes are **not** exposed by the gateway.
+
+## 7. What the cluster still depends on
+
+Replicating every application service does not remove these dependencies (brief §2.3):
+
+| Component | Instances | If it fails | Mitigation / how it is reported |
+|---|---|---|---|
+| Gateway (nginx + Consul Template) | 1, on machine 1 | no public search API | limit test in #7; clients may call workers directly |
+| Consul server | 1 (2 machines cannot form a quorum of 3) | routing frozen at the last rendered upstream | limit test in #7 |
+| Corpus mirror | 1, on machine 1 | crawling stops; search and indexing continue | declared; crawl tasks retried after recovery |
+| Hazelcast with 2 members | 2 | loss of 1 member: backups promoted, no data loss; network partition: split brain | COORDINATION.md §6 |
+| Network between the laptops | 1 link | split brain | limit test in #7 |
+
+With two machines, concurrent loss of 2–3 nodes cannot be run (brief §5.1): losing both machines is
+losing everything. This is stated in the report instead of being tested.

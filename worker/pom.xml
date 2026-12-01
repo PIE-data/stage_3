@@ -1,0 +1,61 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<project xmlns="http://maven.apache.org/POM/4.0.0"
+         xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+         xsi:schemaLocation="http://maven.apache.org/POM/4.0.0 http://maven.apache.org/xsd/maven-4.0.0.xsd">
+    <modelVersion>4.0.0</modelVersion>
+
+    <parent>
+        <groupId>es.ulpgc.piedata</groupId>
+        <artifactId>search-engine</artifactId>
+        <version>0.1.0-SNAPSHOT</version>
+    </parent>
+
+    <artifactId>worker</artifactId>
+    <name>Worker - the single deployable process; runs any subset of the crawl, index and search roles (#1)</name>
+
+    <properties>
+        <main.class>es.ulpgc.piedata.worker.WorkerApp</main.class>
+    </properties>
+
+    <dependencies>
+        <dependency>
+            <groupId>es.ulpgc.piedata</groupId>
+            <artifactId>common</artifactId>
+        </dependency>
+        <dependency>
+            <groupId>es.ulpgc.piedata</groupId>
+            <artifactId>ingestion-service</artifactId>
+        </dependency>
+        <dependency>
+            <groupId>es.ulpgc.piedata</groupId>
+            <artifactId>indexing-service</artifactId>
+        </dependency>
+        <dependency>
+            <groupId>es.ulpgc.piedata</groupId>
+            <artifactId>search-service</artifactId>
+        </dependency>
+        <dependency>
+            <groupId>com.hazelcast</groupId>
+            <artifactId>hazelcast</artifactId>
+        </dependency>
+        <!-- JSON log lines (one object per line) with node_id / worker_id / task_id / request_id. -->
+        <dependency>
+            <groupId>ch.qos.logback</groupId>
+            <artifactId>logback-classic</artifactId>
+        </dependency>
+        <dependency>
+            <groupId>net.logstash.logback</groupId>
+            <artifactId>logstash-logback-encoder</artifactId>
+        </dependency>
+    </dependencies>
+
+    <build>
+        <finalName>worker</finalName>
+        <plugins>
+            <plugin>
+                <groupId>org.apache.maven.plugins</groupId>
+                <artifactId>maven-shade-plugin</artifactId>
+            </plugin>
+        </plugins>
+    </build>
+</project>
