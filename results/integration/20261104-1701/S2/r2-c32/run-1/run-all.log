@@ -1,8 +1,0 @@
-nginx: the configuration file /home/andrea/bench/s2-integration/run/nginx/nginx.conf.biPE9x syntax is ok
-nginx: configuration file /home/andrea/bench/s2-integration/run/nginx/nginx.conf.biPE9x test is successful
-Generated configuration: /home/andrea/bench/s2-integration/run/nginx/nginx.conf
-Search replicas: 2
-Gateway: 127.0.0.1:8080
-Ready: search-1 port=7003 pid=15599
-Ready: search-2 port=7013 pid=15642
-Running mode=search; data=/home/andrea/bench/s2-integration/data; gateway=http://127.0.0.1:8080; registry=/home/andrea/bench/s2-integration/run/processes.json

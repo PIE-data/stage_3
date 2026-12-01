@@ -99,7 +99,7 @@ COMMIT;
 - Implemented by `common/.../datamart/Datamart.java`; the schema is `common/src/main/resources/datamart/schema.sql`.
 - `df` is maintained **incrementally** (+1/−1 per book), never recomputed with `COUNT(*)`:
   recounting per book is quadratic in the corpus size (Stage 1 lesson, SPEC §6.3).
-- The `books.indexed` message is published only **after** `COMMIT` returns (EVENTS.md §5).
+- The `books.indexed` message is published only **after** `COMMIT` returns (Stage 2 EVENTS.md §5; in Stage 3 the equivalent rules are in COORDINATION.md and INDEX.md).
 - **Batches** (`Datamart.writeAll`, `IndexingService.updateAll`, used by the broker consumer):
   several books in one transaction. The previous versions are removed first, then the postings of
   the whole batch are inserted in `(term, book_id)` order (the table's key order) and each term's

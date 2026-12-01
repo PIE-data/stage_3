@@ -1,11 +1,9 @@
 # Build output
 target/
 
-# Runtime data (datalake, datamarts, broker store, logs) - never committed
+# Runtime data (datalake, datamarts, local index copies, logs) - never committed
 data/
 logs/
-# KahaDB/scheduler store created when the broker runs from its module folder
-activemq-data/
 
 # IDE
 .idea/
@@ -22,6 +20,3 @@ Thumbs.db
 # Python bytecode cache
 __pycache__/
 
-# Integration benchmarks: raw per-request search samples (~2 MB each, 170+ MB per session);
-# summaries, timelines, CPU/memory and aggregate.csv are committed
-results/integration/**/requests.csv

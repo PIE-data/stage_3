@@ -1,9 +1,0 @@
-nginx: the configuration file /home/andrea/bench/s2-integration/run/nginx/nginx.conf.69DRAw syntax is ok
-nginx: configuration file /home/andrea/bench/s2-integration/run/nginx/nginx.conf.69DRAw test is successful
-Generated configuration: /home/andrea/bench/s2-integration/run/nginx/nginx.conf
-Search replicas: 3
-Gateway: 127.0.0.1:8080
-Ready: search-1 port=7003 pid=17285
-Ready: search-2 port=7013 pid=17328
-Ready: search-3 port=7023 pid=17371
-Running mode=search; data=/home/andrea/bench/s2-integration/data; gateway=http://127.0.0.1:8080; registry=/home/andrea/bench/s2-integration/run/processes.json
