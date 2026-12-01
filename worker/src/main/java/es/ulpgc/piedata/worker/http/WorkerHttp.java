@@ -108,6 +108,9 @@ public final class WorkerHttp {
         if (hz.getLifecycleService().isRunning()) {
             cluster.put("name", cfg.clusterName());
             cluster.put("state", hz.getCluster().getClusterState().name());
+            // True when no partition is migrating and every backup is in place: the healthy
+            // baseline required before a fault test (brief section 5).
+            cluster.put("safe", hz.getPartitionService().isClusterSafe());
             cluster.put("local_member", hz.getCluster().getLocalMember().getAddress().toString());
             cluster.put("members", ClusterNode.members(hz));
         } else {

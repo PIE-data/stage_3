@@ -1,5 +1,6 @@
 package es.ulpgc.piedata.worker.coord;
 
+import com.hazelcast.core.HazelcastInstanceNotActiveException;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.slf4j.MDC;
@@ -75,8 +76,14 @@ public final class TaskRunner implements AutoCloseable {
                 }
             } catch (InterruptedException e) {
                 Thread.currentThread().interrupt();
+            } catch (HazelcastInstanceNotActiveException e) {
+                // The member of this worker is gone for good (crash, shutdown): nothing left to do.
+                if (running.get()) {
+                    LOG.error("{} task loop stops: the cluster member of this worker is no longer active", type.id());
+                }
+                return;
             } catch (RuntimeException e) {
-                // Cluster unavailable or shutting down: wait and try again; never kill the loop.
+                // Cluster temporarily unavailable (migration, network): wait and try again.
                 if (running.get()) {
                     LOG.warn("{} task loop error: {}", type.id(), e.toString());
                     sleepQuietly(idle);
@@ -119,6 +126,8 @@ public final class TaskRunner implements AutoCloseable {
             if (!store.renew(task)) {
                 LOG.warn("lease of {} attempt {} lost: another worker may run it", task.getTaskId(), task.getAttempt());
             }
+        } catch (HazelcastInstanceNotActiveException e) {
+            LOG.debug("lease of {} not renewed: cluster member no longer active", task.getTaskId());
         } catch (RuntimeException e) {
             LOG.warn("lease renewal of {} failed: {}", task.getTaskId(), e.toString());
         }

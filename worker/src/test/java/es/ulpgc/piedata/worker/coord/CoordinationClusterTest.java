@@ -79,11 +79,18 @@ class CoordinationClusterTest {
         return w;
     }
 
-    /** Two workers of one cluster (a new cluster name for every test). */
+    /**
+     * Two workers of one cluster (a new cluster name for every test), started from a healthy
+     * baseline: every partition has its backup on the other member. Killing a member while the
+     * initial migration is still running can lose the partitions not yet copied (beyond the
+     * declared tolerance), which is why the chaos tests (#7) also start from a safe cluster.
+     */
     private List<Worker> twoWorkers() throws Exception {
         Worker a = start("wa");
         Worker b = start("wb");
         assertEquals(2, b.hazelcast().getCluster().getMembers().size());
+        await("cluster safe (all backups in place)", () ->
+                a.hazelcast().getPartitionService().isClusterSafe() && b.hazelcast().getPartitionService().isClusterSafe());
         return List.of(a, b);
     }
 
@@ -172,11 +179,13 @@ class CoordinationClusterTest {
             }
         }
         assertEquals(3, heldByA.size());
+        int tasksBefore = bTasks.size();
         a.hazelcast().getLifecycleService().terminate();
 
         await("all 30 crawl tasks done", () ->
                 bTasks.summary(job.getJobId()).get("crawl").getOrDefault(Task.DONE, 0L) == 30);
 
+        assertEquals(tasksBefore, bTasks.size(), "no task lost with member A");
         for (String id : heldByA) {
             Task t = bTasks.get(id).orElseThrow();
             assertEquals("wb", t.getOwnerWorker(), id + " taken over by B");

@@ -121,6 +121,12 @@ Other internal routes (not exposed by the gateway):
 | Network partition between the 2 machines | each side continues alone (split brain) | each side keeps its own copy | **limit test**: after healing, Hazelcast merges with `LatestUpdateMergePolicy` (most recently updated copy of each entry wins); repeated work possible, checked by `reconcile.py` |
 | Both machines lost | — | in-memory copies lost; local disk copies remain | beyond tolerance |
 
+The single-loss guarantees hold only from a **safe** cluster: every partition has its backup in
+place (`"safe": true` in `/status`, `PartitionService.isClusterSafe()`). Right after a member joins,
+partitions migrate for a few seconds; losing a member during that window can lose the entries of
+partitions whose copy was not finished. Fault tests (#7) therefore start only when both workers
+report `safe`.
+
 With 2 members there is no majority, so split-brain protection (quorum) cannot be enabled
 without stopping the cluster on any single loss. This is a declared limit (ARCHITECTURE.md §7).
 
