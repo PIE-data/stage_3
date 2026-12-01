@@ -26,8 +26,9 @@ if compgen -G "$RUN_DIR/pids/*.pid" >/dev/null; then
 fi
 
 count=${#WORKER_ROLES_LIST[@]}
-last_hz_port=$((HZ_PORT + HZ_PORT_COUNT - 1))
-members="127.0.0.1:${HZ_PORT}-${last_hz_port}"
+# Host only, no port: Hazelcast tries HZ_PORT .. HZ_PORT + HZ_PORT_COUNT - 1 on it
+# (port ranges such as 127.0.0.1:5701-5720 are not accepted in the member list).
+members="127.0.0.1"
 
 for ((i = 1; i <= count; i++)); do
     roles="${WORKER_ROLES_LIST[$((i - 1))]}"

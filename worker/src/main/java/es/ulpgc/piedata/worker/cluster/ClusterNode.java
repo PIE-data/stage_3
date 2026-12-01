@@ -46,6 +46,9 @@ public final class ClusterNode {
         // The worker closes Hazelcast itself, after the HTTP server and the roles.
         config.setProperty("hazelcast.shutdownhook.enabled", "false");
         config.setProperty("hazelcast.wait.seconds.before.join", String.valueOf(c.hzJoinWaitSeconds()));
+        // A member listed without port is tried on hz.port .. hz.port + this count - 1
+        // (Hazelcast default: 3 ports), so several workers per machine find each other.
+        config.setProperty("hazelcast.tcp.join.port.try.count", String.valueOf(c.hzPortCount()));
 
         NetworkConfig net = config.getNetworkConfig();
         net.setPort(c.hzPort());

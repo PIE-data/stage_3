@@ -21,6 +21,22 @@ curl -s http://127.0.0.1:7101/status
 scripts/stop-local.sh
 ```
 
+First build: the Hazelcast pom lists extra Maven repositories that Maven tries (and waits for)
+before Maven Central, which makes the first download very slow. Route every repository to Central
+once, in `~/.m2/settings.xml` (everything this project needs is on Central):
+
+```xml
+<settings>
+  <mirrors>
+    <mirror>
+      <id>central-for-all</id>
+      <mirrorOf>*</mirrorOf>
+      <url>https://repo.maven.apache.org/maven2</url>
+    </mirror>
+  </mirrors>
+</settings>
+```
+
 Local mode is for development only: reported results come from the two-machine deployment
 ([docs/NETWORK.md](docs/NETWORK.md)).
 

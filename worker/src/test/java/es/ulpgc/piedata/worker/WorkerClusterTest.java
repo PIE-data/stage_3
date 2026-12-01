@@ -47,7 +47,7 @@ class WorkerClusterTest {
         env.put("ADVERTISE_HOST", "127.0.0.1");
         env.put("HZ_CLUSTER_NAME", "worker-cluster-test-" + ProcessHandle.current().pid());
         env.put("HZ_PORT", "5901");
-        env.put("HZ_MEMBERS", "127.0.0.1:5901-5910");
+        env.put("HZ_MEMBERS", "127.0.0.1");   // host only: Hazelcast tries hz.port .. hz.port + hz.port.count - 1
         env.put("HZ_JOIN_WAIT_S", "1");
         WorkerConfig cfg = WorkerConfig.from(AppConfig.load(WorkerConfig.DEFAULTS, env, new Properties()));
         Worker w = new Worker(cfg).start();
