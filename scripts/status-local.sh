@@ -25,6 +25,6 @@ s = json.loads(raw)
 c = s.get("cluster", {})
 members = c.get("members", [])
 print(f"worker-{i}  {url}  ready={ready}  node={s['node_id']}  worker={s['worker_id'][:8]}  "
-      f"roles={s['roles']}  design={s['design']}  cluster={c.get('state')} members={len(members)}")
+      f"roles={s['roles']}  design={s['design']}  cluster={c.get('state')} members={len(members)} safe={c.get('safe')}")
 EOF
 done

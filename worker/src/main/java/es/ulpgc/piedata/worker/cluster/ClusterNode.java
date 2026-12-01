@@ -2,8 +2,13 @@ package es.ulpgc.piedata.worker.cluster;
 
 import com.hazelcast.cluster.Member;
 import com.hazelcast.config.Config;
+import com.hazelcast.config.IndexConfig;
+import com.hazelcast.config.IndexType;
 import com.hazelcast.config.JoinConfig;
+import com.hazelcast.config.MapConfig;
+import com.hazelcast.config.MergePolicyConfig;
 import com.hazelcast.config.NetworkConfig;
+import com.hazelcast.spi.merge.LatestUpdateMergePolicy;
 import com.hazelcast.core.Hazelcast;
 import com.hazelcast.core.HazelcastInstance;
 import com.hazelcast.core.LifecycleEvent;
@@ -62,12 +67,30 @@ public final class ClusterNode {
         join.getAutoDetectionConfig().setEnabled(false);
         join.getTcpIpConfig().setEnabled(true).setMembers(new ArrayList<>(c.hzMembers()));
 
+        // Coordination maps (docs/COORDINATION.md): one synchronous backup on another member, and
+        // after a split brain the most recently updated copy of an entry wins.
+        config.addMapConfig(coordinationMap("tasks")
+                .addIndexConfig(new IndexConfig(IndexType.HASH, "state"))
+                .addIndexConfig(new IndexConfig(IndexType.HASH, "type"))
+                .addIndexConfig(new IndexConfig(IndexType.HASH, "jobId")));
+        config.addMapConfig(coordinationMap("documents"));
+        config.addMapConfig(coordinationMap("jobs"));
+
         config.getMemberAttributeConfig()
                 .setAttribute(ATTR_NODE, c.nodeId())
                 .setAttribute(ATTR_WORKER, c.workerId())
                 .setAttribute(ATTR_ROLES, c.rolesText())
                 .setAttribute(ATTR_HTTP, c.advertiseHost() + ":" + c.httpPort());
         return config;
+    }
+
+    static MapConfig coordinationMap(String name) {
+        return new MapConfig(name)
+                .setBackupCount(1)
+                .setAsyncBackupCount(0)
+                .setPerEntryStatsEnabled(true)   // needed by LatestUpdateMergePolicy
+                .setMergePolicyConfig(new MergePolicyConfig(LatestUpdateMergePolicy.class.getName(),
+                        MergePolicyConfig.DEFAULT_BATCH_SIZE));
     }
 
     public static HazelcastInstance start(WorkerConfig c) {

@@ -36,7 +36,7 @@ for target in sys.argv[1:]:
     members = sorted(f"{m['node_id']}/{m['worker_id'][:8]}" for m in s["cluster"].get("members", []))
     views[target] = members
     print(f"{target:24} ready={ready} node={s['node_id']} worker={s['worker_id'][:8]} roles={s['roles']} "
-          f"members={len(members)} clock_offset_ms={offset:+.0f} (rtt {t1 - t0:.0f} ms)")
+          f"members={len(members)} safe={s['cluster'].get('safe')} clock_offset_ms={offset:+.0f} (rtt {t1 - t0:.0f} ms)")
     ok &= ready == 200
 if len({tuple(v) for v in views.values()}) > 1:
     print("WARNING: workers see different member lists (split cluster?)")

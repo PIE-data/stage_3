@@ -31,8 +31,13 @@ public final class WorkerHttp {
     private WorkerHttp() {
     }
 
-    public static Javalin create(WorkerConfig cfg, HazelcastInstance hz, Supplier<List<RoleRunner>> roles) {
-        Javalin app = ServiceServer.create(cfg.raw(), c -> {}, () -> status(cfg, hz, roles.get()));
+    public static Javalin create(WorkerConfig cfg, HazelcastInstance hz, Supplier<List<RoleRunner>> roles,
+                                 Supplier<Map<String, Object>> taskLoops) {
+        Javalin app = ServiceServer.create(cfg.raw(), c -> {}, () -> {
+            Map<String, Object> m = status(cfg, hz, roles.get());
+            m.put("task_loops", taskLoops.get());
+            return m;
+        });
         String servedBy = cfg.nodeId() + "/" + cfg.workerId();
 
         // Every request carries an id: the gateway's X-Request-ID, or a new one. It is returned to
@@ -103,6 +108,9 @@ public final class WorkerHttp {
         if (hz.getLifecycleService().isRunning()) {
             cluster.put("name", cfg.clusterName());
             cluster.put("state", hz.getCluster().getClusterState().name());
+            // True when no partition is migrating and every backup is in place: the healthy
+            // baseline required before a fault test (brief section 5).
+            cluster.put("safe", hz.getPartitionService().isClusterSafe());
             cluster.put("local_member", hz.getCluster().getLocalMember().getAddress().toString());
             cluster.put("members", ClusterNode.members(hz));
         } else {
