@@ -2,6 +2,7 @@ package es.ulpgc.piedata.worker;
 
 import com.hazelcast.core.HazelcastInstance;
 import es.ulpgc.piedata.worker.cluster.ClusterNode;
+import es.ulpgc.piedata.worker.coord.Coordination;
 import es.ulpgc.piedata.worker.http.WorkerHttp;
 import es.ulpgc.piedata.worker.roles.Role;
 import es.ulpgc.piedata.worker.roles.RoleFactory;
@@ -25,6 +26,7 @@ public final class Worker implements AutoCloseable {
     private final WorkerConfig config;
     private final List<RoleRunner> roles = new CopyOnWriteArrayList<>();
     private HazelcastInstance hazelcast;
+    private Coordination coordination;
     private Javalin http;
 
     public Worker(WorkerConfig config) {
@@ -35,8 +37,10 @@ public final class Worker implements AutoCloseable {
         LOG.info("starting worker node={} worker={} roles={} design={}",
                 config.nodeId(), config.workerId(), config.rolesText(), config.design());
         hazelcast = ClusterNode.start(config);
-        http = WorkerHttp.create(config, hazelcast, () -> List.copyOf(roles));
-        WorkerContext context = new WorkerContext(config, hazelcast, http);
+        coordination = Coordination.start(config, hazelcast);
+        http = WorkerHttp.create(config, hazelcast, () -> List.copyOf(roles), coordination::status);
+        coordination.registerRoutes(http);
+        WorkerContext context = new WorkerContext(config, hazelcast, coordination, http);
         for (Role role : config.roles()) {
             RoleRunner runner = RoleFactory.create(role, config.design());
             runner.start(context);
@@ -56,6 +60,10 @@ public final class Worker implements AutoCloseable {
         return hazelcast;
     }
 
+    public Coordination coordination() {
+        return coordination;
+    }
+
     public List<RoleRunner> roles() {
         return List.copyOf(roles);
     }
@@ -64,19 +72,31 @@ public final class Worker implements AutoCloseable {
     public void close() {
         LOG.info("stopping worker {}", config.workerId());
         if (http != null) {
-            http.stop();
+            quietly("http server", http::stop);
         }
         for (RoleRunner r : roles) {
-            try {
-                r.close();
-            } catch (RuntimeException e) {
-                LOG.warn("role {} did not stop cleanly", r.role().id(), e);
-            }
+            quietly("role " + r.role().id(), r::close);
         }
         roles.clear();
+        if (coordination != null) {
+            quietly("coordination", coordination::close);
+        }
         if (hazelcast != null) {
-            hazelcast.shutdown();
+            quietly("hazelcast", () -> {
+                if (hazelcast.getLifecycleService().isRunning()) {
+                    hazelcast.shutdown();
+                }
+            });
         }
         LOG.info("worker {} stopped", config.workerId());
+    }
+
+    /** Shutdown continues even if one part fails (e.g. the cluster member was already terminated). */
+    private static void quietly(String what, Runnable step) {
+        try {
+            step.run();
+        } catch (RuntimeException e) {
+            LOG.warn("{} did not stop cleanly: {}", what, e.toString());
+        }
     }
 }

@@ -1,6 +1,6 @@
 # Coordination and state — Stage 3
 
-Status: **binding contract** between #2 (implements it) and #3, #4, #5 (use it). Change it only
+Status: **binding contract** between #2 (implemented in `worker/.../coord/`) and #3, #4, #5 (use it). Change it only
 through a pull request approved by the affected owners. Replaces the Stage 2 `EVENTS.md`.
 
 ## 1. Principles
@@ -38,9 +38,9 @@ the same book twice is a no-op (`putIfAbsent`).
 | `job_id` | string | job that created it (§5) |
 | `state` | `PENDING` \| `CLAIMED` \| `DONE` \| `FAILED` | |
 | `owner_node`, `owner_worker` | string | set while `CLAIMED`, kept after `DONE`/`FAILED` for the evidence |
-| `lease_until_ms` | long | wall-clock deadline of the current claim |
+| `lease_until_ms` | long | wall-clock deadline of the current claim (epoch ms) |
 | `attempt` | int | incremented at every claim; also the **fencing token** |
-| `created_at`, `updated_at` | ISO 8601 UTC | |
+| `created_at_ms`, `updated_at_ms` | long, epoch ms | shown as ISO 8601 by the admin routes |
 | `last_error` | string | reason of the last failure |
 
 ### 3.2 State machine
@@ -63,7 +63,9 @@ PENDING --claim--> CLAIMED --complete(attempt)--> DONE
   `lease_until_ms < now` becomes `PENDING` (or `FAILED` after `max.attempts`), and the line
   `lease expired, requeued` with old owner and attempt is logged.
 
-Defaults (configurable): lease 30 s, renewal every 10 s, `max.attempts` 5. Permanent failures
+Defaults (`task.*` keys of `worker.properties`): lease 30 s, renewal every 10 s, 5 attempts,
+reaper every 5 s. Every processor receives the current time from its caller and never reads the
+clock itself, because Hazelcast runs it again on the backup copy and both runs must agree. Permanent failures
 (book not on the source, Gutenberg markers missing — Stage 2 `failed_books` codes) go to `FAILED`
 at once.
 
@@ -97,9 +99,18 @@ Map `documents`, key `book_id` (long):
 
 ## 5. Jobs (replaces the Stage 2 feeder)
 
-`POST /admin/jobs?manifest=<100|1000|path>&count=N` on any worker creates one `crawl` task per book
-(skipping books already `DONE`) and returns a `job_id`. `GET /admin/jobs/{id}` reports counts per
-state. Internal route, not exposed by the gateway.
+`POST /admin/jobs?manifest=<100|1000|10000|path>&count=N` on any worker creates one `crawl` task per
+book (skipping books that already have a crawl task) and answers `201` with `job_id`, `requested`,
+`created`, `already_present`. Numbers name `manifest_N.txt` in `corpus.dir`.
+
+Other internal routes (not exposed by the gateway):
+
+| Route | Answer |
+|---|---|
+| `GET /admin/jobs/{id}` | the job and its task counts per type and state |
+| `GET /admin/tasks/summary` | task counts per type and state, number of documents |
+| `GET /admin/tasks/{task_id}` | one task (state, owner, attempt, lease, last error) |
+| `GET /admin/documents/{book_id}` | checksums, sizes, who stored it, `checksums_valid` |
 
 ## 6. Faults and what survives them
 
@@ -107,7 +118,7 @@ state. Internal route, not exposed by the gateway.
 |---|---|---|---|
 | Worker process killed (1 of 2 machines) | backups promoted; claimed tasks requeued after the lease | backups promoted | work continues on the other machine; no loss |
 | Machine disconnected | same as above after the Hazelcast heartbeat timeout | same | as above; when it returns it rejoins and receives partitions again |
-| Network partition between the 2 machines | each side continues alone (split brain) | each side keeps its own copy | **limit test**: after healing, Hazelcast merges (`PassThroughMergePolicy` / latest update); duplicates possible, checked by `reconcile.py` |
+| Network partition between the 2 machines | each side continues alone (split brain) | each side keeps its own copy | **limit test**: after healing, Hazelcast merges with `LatestUpdateMergePolicy` (most recently updated copy of each entry wins); repeated work possible, checked by `reconcile.py` |
 | Both machines lost | — | in-memory copies lost; local disk copies remain | beyond tolerance |
 
 With 2 members there is no majority, so split-brain protection (quorum) cannot be enabled
@@ -118,3 +129,20 @@ without stopping the cluster on any single loss. This is a declared limit (ARCHI
 Every task step logs one line with `task_id` in the MDC: `claimed`, `renewed` (debug), `completed`,
 `failed`, `lease expired, requeued`. Together with `node_id`/`worker_id` on every line these give
 the node-by-task matrix (#9) and the takeover timelines (#7).
+
+## 8. Using it from a role (#3, #4, #5)
+
+```java
+// in RoleRunner.start(WorkerContext ctx)
+Coordination c = ctx.coordination();
+runner = c.startRunner(TaskType.CRAWL, threads, task -> {
+    // download + split (Stage 2 code); throw PermanentTaskException("NOT_FOUND", ...) when
+    // retrying cannot help; any other exception is retried
+    c.storeDocumentAndQueueIndex(Document.of(task.getBookId(), header, body, nodeId, workerId),
+                                 task.getJobId());
+});
+```
+
+`TaskRunner` claims, renews the lease every `task.renew.ms`, reports the result and logs every step
+with `task_id`. A handler must be idempotent. Stopping the worker interrupts the handler and gives
+its task back at once.

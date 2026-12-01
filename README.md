@@ -83,7 +83,10 @@ HZ_MEMBERS=192.168.1.10,192.168.1.11 DESIGN=A java -jar worker/target/worker.jar
 | `hz.members`, `hz.port`, `hz.cluster.name` | Hazelcast TCP-IP member list, port, cluster name |
 | `data.dir` | local storage of this worker |
 
-Worker endpoints: `GET /health/live`, `GET /health/ready`, `GET /status`. Every response carries
+Worker endpoints: `GET /health/live`, `GET /health/ready`, `GET /status`; internal admin routes
+for jobs, tasks and documents ([docs/COORDINATION.md](docs/COORDINATION.md) §5), e.g.
+`curl -X POST 'http://127.0.0.1:7101/admin/jobs?manifest=100&count=20'` then
+`curl http://127.0.0.1:7101/admin/tasks/summary`. Every response carries
 `X-Request-ID` and `X-Served-By`. Logs are one JSON object per line with `node_id`, `worker_id`,
 `design`, `roles`, `task_id`, `request_id`.
 

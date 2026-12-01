@@ -46,6 +46,7 @@ for ((i = 1; i <= count; i++)); do
     HZ_PORT_COUNT="$HZ_PORT_COUNT" \
     HZ_MEMBERS="$members" \
     DATA_DIR="$RUN_DIR/data/worker-$i" \
+    CORPUS_DIR="$PROJECT_ROOT/spec/corpus" \
         nohup "$JAVA_BIN" "-Xmx$JAVA_HEAP_MAX" -jar "$JAR" >"$log" 2>&1 &
     echo $! >"$RUN_DIR/pids/worker-$i.pid"
     echo "worker-$i  pid $!  http 127.0.0.1:$port  roles $roles  log $log"
