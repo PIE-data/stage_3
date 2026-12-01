@@ -179,13 +179,13 @@ class CoordinationClusterTest {
             }
         }
         assertEquals(3, heldByA.size());
-        int tasksBefore = bTasks.size();
         a.hazelcast().getLifecycleService().terminate();
 
         await("all 30 crawl tasks done", () ->
                 bTasks.summary(job.getJobId()).get("crawl").getOrDefault(Task.DONE, 0L) == 30);
 
-        assertEquals(tasksBefore, bTasks.size(), "no task lost with member A");
+        // No task lost with member A and none duplicated: one crawl and one index task per book.
+        assertEquals(60, bTasks.size(), "30 crawl + 30 index tasks");
         for (String id : heldByA) {
             Task t = bTasks.get(id).orElseThrow();
             assertEquals("wb", t.getOwnerWorker(), id + " taken over by B");
