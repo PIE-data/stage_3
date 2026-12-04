@@ -3,6 +3,7 @@ package es.ulpgc.piedata.worker.cluster;
 import com.hazelcast.cluster.Member;
 import com.hazelcast.config.Config;
 import com.hazelcast.config.IndexConfig;
+import com.hazelcast.config.InMemoryFormat;
 import com.hazelcast.config.IndexType;
 import com.hazelcast.config.JoinConfig;
 import com.hazelcast.config.MapConfig;
@@ -75,6 +76,13 @@ public final class ClusterNode {
                 .addIndexConfig(new IndexConfig(IndexType.HASH, "jobId")));
         config.addMapConfig(coordinationMap("documents"));
         config.addMapConfig(coordinationMap("jobs"));
+
+        // Design B index (docs/INDEX.md §3). Postings in OBJECT format: EntryProcessors update a
+        // term's postings in place instead of deserialising and re-serialising them every time.
+        config.addMapConfig(new MapConfig("index.postings").setBackupCount(1).setAsyncBackupCount(0)
+                .setInMemoryFormat(InMemoryFormat.OBJECT));
+        config.addMapConfig(new MapConfig("index.bookterms").setBackupCount(1).setAsyncBackupCount(0));
+        config.addMapConfig(new MapConfig("index.manifest").setBackupCount(1).setAsyncBackupCount(0));
 
         config.getMemberAttributeConfig()
                 .setAttribute(ATTR_NODE, c.nodeId())
