@@ -55,46 +55,71 @@ replicas).
 
 ## 3. Design B — distributed in-memory index
 
+Implemented in `worker/.../designb/` (#5): `DistributedIndex`, `DistributedSearch`,
+`DistributedIndexRole`, `DistributedSearchRole`.
+
 ### 3.1 Placement
 
-| Map | Key | Value | Notes |
+| Structure | Key | Value | Placement |
 |---|---|---|---|
-| `index.postings` | term | `book_id → (tf, positions)` | partitioned by term, `backup-count=1` |
-| `index.books` | `book_id` | metadata (Stage 2 `books` row), list of its terms, `visible` | partitioned by book |
-| `index.manifest` | `published` | number of visible books `N`, index version | single entry |
+| `index.postings` (IMap, OBJECT format) | term | `book_id → positions` (tf = number of positions) | partitioned by term over all members, `backup-count=1` |
+| `index.bookterms` (IMap) | `book_id` | the book's terms | partitioned by book, `backup-count=1`; used to remove old postings on re-index |
+| `index.visible` (ReplicatedMap) | `book_id` | metadata (Stage 2 `books` row), who indexed it | **full copy on every member** (small: about 200 bytes per book) |
+| `index.manifest` (IMap) | `version` | index version, +1 at every publication | `backup-count=1` |
 
-Which member owns each partition and backup is exposed by `GET /internal/index/partitions`
-(`PartitionService`) and logged when members join or leave.
+The postings — the large part — are partitioned; only the list of visible books is replicated, so
+every search reads `N`, visibility and the filter fields locally.
+
+Which member owns how many partitions, and how many terms this member owns and backs up, is shown
+by `GET /internal/index/partitions` (`?term=x` adds the owner of `x`); members joining or leaving
+are logged by `ClusterNode`.
 
 ### 3.2 Updates and visibility rule
 
-1. Remove the book's old postings (terms listed in its `index.books` entry), if re-indexing.
-2. Merge the new postings, one EntryProcessor per term, executed on the term's owner (no
-   read-modify-write races between indexers).
-3. Set `visible = true` in `index.books` and increment `N` and the version in `index.manifest`
-   (EntryProcessor, only when `visible` changes from false to true).
+Publication of one book (`DistributedIndex.publish`, idempotent):
 
-**A book is visible to search when its `visible` flag is true.** Searches ignore postings of
-invisible books, so a query never sees half a book, and `df` is computed at query time from the
-postings of visible books (no separate counter to keep consistent).
+1. remove the book from `index.visible` (hidden while it changes);
+2. remove its previous postings, if any (terms from `index.bookterms`);
+3. store its new terms in `index.bookterms`, then merge its postings: the terms are grouped by
+   partition and one EntryProcessor per partition runs on the owner (and its backup), so indexers
+   never race on a term;
+4. put the book in `index.visible` and increment `version`.
+
+**A book is visible to search exactly when it has an entry in `index.visible`.** Searches ignore
+postings of books that are not there, and `N` and `df` are counted over visible books only, so a
+query never sees half a book. A crash between steps leaves the book hidden; the retried index task
+publishes it again.
 
 ### 3.3 Query
 
-- Default path: `getAll(query terms)` on `index.postings`, filter by visible books, score locally.
-- Distributed path (brief §3.2 evidence): one task per term sent with
-  `IExecutorService.submitToKeyOwner` to the member that owns the term; it returns partial
-  scores; the search worker merges them. Every task logs task id, executing member and result size.
+Same semantics and same scores as Stage 2 (`DistributedSearch`; terms summed in UTF-8 order, the
+SQLite order, so the doubles are identical). Two ways to obtain the term frequencies, chosen by
+`search.b.mode`:
+
+- `owners` (default, distributed computation): a read-only EntryProcessor runs on the member that
+  owns each query term and returns only `book_id → tf`; positions never travel.
+- `local`: `getAll` copies the postings to the search worker, which computes tf itself.
+
+Every search logs the result count, the index version used and the owner of each query term, and
+returns the version in the `X-Index-Version` header.
 
 ### 3.4 Readiness
 
-`/health/ready` is 200 only if the member is in the cluster, `PartitionService.isClusterSafe()` is
-true (no partition is migrating) and the manifest has been read.
+The search role of design B is ready only when `PartitionService.isClusterSafe()` is true (no
+partition migrating, every backup in place).
+
+### 3.5 Verification (tests)
+
+`DesignBClusterTest`: on a two-member cluster the canonical export of the 20 golden books equals
+`spec/golden/expected.sha256`, every query of the Stage 1 query sets and of a set of filtered
+queries returns exactly the Stage 2 SQLite JSON in both modes, re-indexing a book changes nothing,
+and the whole index survives the crash of one member.
 
 ## 4. What #8 compares
 
 | Measure (brief §4.2) | Design A | Design B |
 |---|---|---|
-| Index freshness | delta publication + apply on every ready search worker | time to `visible = true` |
-| Memory / disk | one full copy per search worker | partitions + 1 backup, in RAM |
-| Query latency | local SQLite | remote `getAll` or executor |
+| Index freshness | delta publication + apply on every ready search worker | time until the book is in `index.visible` on every member |
+| Memory / disk | one full copy per search worker | partitions + 1 backup, in RAM; visible list on every member |
+| Query latency | local SQLite | remote work per query term (`owners`) or copy of postings (`local`) |
 | Recovery | new copy = snapshot + deltas | partition migration (rebalancing) |

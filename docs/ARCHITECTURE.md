@@ -40,7 +40,7 @@ can be attributed to that decision (brief §4.1).
 | Index placement | every search worker holds a full SQLite copy on its own disk | one logical index partitioned over the RAM of all members, 1 backup per partition |
 | Update propagation | indexers publish versioned **deltas**; each search worker applies them to its copy | indexers update the shared partitions directly |
 | Query computation | local only (no network during a query) | postings fetched from (or scored on) the members that own them |
-| Visible to search when | the worker has applied the delta (local version) | the book's `visible` flag is set |
+| Visible to search when | the worker has applied the delta (local version) | the book is in the replicated list `index.visible` |
 | Expected strength | query latency, independence from other members during a query | freshness, total memory |
 | Expected cost | N copies of the index, publication delay, bootstrap of a new copy | remote access, rebalancing when a member leaves |
 
