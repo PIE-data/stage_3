@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Starts N workers on this machine forming one Hazelcast cluster (local mode, docs/NETWORK.md §1).
+# Starts N workers on this node using an explicit Bash configuration.
 #   scripts/run-local.sh [config file]        default: deploy/local/local.env
 # Needs: worker/target/worker.jar (mvn -q package -DskipTests), Java 17+, curl.
 set -euo pipefail
@@ -9,6 +9,12 @@ CONFIG_PATH="${1:-$PROJECT_ROOT/deploy/local/local.env}"
 [[ -f "$CONFIG_PATH" ]] || { echo "configuration file not found: $CONFIG_PATH" >&2; exit 1; }
 # shellcheck source=/dev/null
 source "$CONFIG_PATH"
+SERVER_BIND="${SERVER_BIND:-127.0.0.1}"
+ADVERTISE_HOST="${ADVERTISE_HOST:-127.0.0.1}"
+HZ_INTERFACE="${HZ_INTERFACE:-$ADVERTISE_HOST}"
+HZ_MEMBERS="${HZ_MEMBERS:-127.0.0.1}"
+CORPUS_DIR="${CORPUS_DIR:-$PROJECT_ROOT/spec/corpus}"
+CONSUL_AGENT_URL="${CONSUL_AGENT_URL:-}"
 
 JAR="$PROJECT_ROOT/worker/target/worker.jar"
 [[ -f "$JAR" ]] || { echo "missing $JAR: run 'mvn -q package -DskipTests' first" >&2; exit 1; }
@@ -28,7 +34,7 @@ fi
 count=${#WORKER_ROLES_LIST[@]}
 # Host only, no port: Hazelcast tries HZ_PORT .. HZ_PORT + HZ_PORT_COUNT - 1 on it
 # (port ranges such as 127.0.0.1:5701-5720 are not accepted in the member list).
-members="127.0.0.1"
+members="$HZ_MEMBERS"
 
 for ((i = 1; i <= count; i++)); do
     roles="${WORKER_ROLES_LIST[$((i - 1))]}"
@@ -39,18 +45,24 @@ for ((i = 1; i <= count; i++)); do
     NODE_ID="$NODE_ID" \
     DESIGN="$DESIGN" \
     SERVER_PORT="$port" \
-    SERVER_BIND="127.0.0.1" \
-    ADVERTISE_HOST="127.0.0.1" \
+    SERVER_BIND="$SERVER_BIND" \
+    ADVERTISE_HOST="$ADVERTISE_HOST" \
+    HZ_INTERFACE="$HZ_INTERFACE" \
     HZ_CLUSTER_NAME="$HZ_CLUSTER_NAME" \
     HZ_PORT="$HZ_PORT" \
     HZ_PORT_COUNT="$HZ_PORT_COUNT" \
     HZ_MEMBERS="$members" \
     DATA_DIR="$RUN_DIR/data/worker-$i" \
-    CORPUS_DIR="$PROJECT_ROOT/spec/corpus" \
+    CORPUS_DIR="$CORPUS_DIR" \
+    CONSUL_AGENT_URL="$CONSUL_AGENT_URL" \
         nohup "$JAVA_BIN" "-Xmx$JAVA_HEAP_MAX" -jar "$JAR" >"$log" 2>&1 &
     echo $! >"$RUN_DIR/pids/worker-$i.pid"
-    echo "worker-$i  pid $!  http 127.0.0.1:$port  roles $roles  log $log"
+    echo "worker-$i  pid $!  http $ADVERTISE_HOST:$port  roles $roles  log $log"
 done
+if [[ "${WAIT_FOR_READY:-1}" == 0 ]]; then
+    echo "workers started; wait for both machines, then run scripts/check-cluster.sh"
+    exit 0
+fi
 
 echo "waiting for /health/ready (timeout ${STARTUP_TIMEOUT_SECONDS}s)..."
 deadline=$((SECONDS + STARTUP_TIMEOUT_SECONDS))
