@@ -24,6 +24,29 @@ import gateway
 HTTP = build_opener(ProxyHandler({}))
 
 
+def baseline_restored(row, members):
+    """Require the original members, passing checks and matching gateway pool."""
+    identities = {member["worker_id"] for member in members}
+    cluster = row.get("seed_cluster", {})
+    if row["status"] != 200 or not cluster.get("safe"):
+        return False
+    if {member["worker_id"] for member in cluster.get("members", [])} != identities:
+        return False
+    entries = [item for item in row["services"]
+               if item["Service"].get("Meta", {}).get("worker_id") in identities]
+    if len(entries) != len(identities):
+        return False
+    if {item["Service"]["Meta"]["worker_id"] for item in entries} != identities:
+        return False
+    for item in entries:
+        check_ids = {check["CheckID"] for check in item["Checks"]}
+        required = {item["Service"]["ID"] + suffix for suffix in ("-live", "-ready")}
+        if not required <= check_ids or not all(check["Status"] == "passing" for check in item["Checks"]):
+            return False
+    expected = {member["http"] for member in members if "search" in member["roles"].split(",")}
+    return bool(expected) and set(row["configured_backends"]) == expected
+
+
 def get(url):
     with HTTP.open(url, timeout=5) as response:
         return json.load(response)
@@ -129,6 +152,11 @@ def main():
             except (URLError, TimeoutError, OSError) as error:
                 row["services"] = []
                 row["consul_error"] = str(error)
+            try:
+                row["seed_cluster"] = get(args.seed + "/status")["cluster"]
+            except (URLError, TimeoutError, OSError) as error:
+                row["seed_cluster"] = {}
+                row["seed_error"] = str(error)
             config = (runtime / "nginx.conf").read_text()
             row["configured_backends"] = re.findall(r"server (\S+) max_fails=", config)
             samples.write(json.dumps(row) + "\n")
@@ -154,10 +182,7 @@ def main():
             return len(entries) == 1 and all(check["Status"] == "passing" for check in entries[0]["Checks"])
 
         def healthy_cluster(row):
-            try:
-                return row["status"] == 200 and get(args.seed + "/status")["cluster"]["safe"]
-            except (URLError, TimeoutError, OSError):
-                return False
+            return row["status"] == 200 and row["seed_cluster"].get("safe", False)
 
         def launch(label):
             identity = str(uuid.uuid4())
@@ -178,7 +203,7 @@ def main():
             return worker, log, seed["node_id"] + "/" + identity
 
         try:
-            wait_for("baseline_healthy", healthy_cluster)
+            wait_for("baseline_healthy", lambda row: baseline_restored(row, seed["cluster"]["members"]))
             for _ in range(8):
                 sample()
                 time.sleep(0.25)
@@ -220,10 +245,9 @@ def main():
                 "kill_to_not_passing_s": times["crashed_worker_not_passing"] - times["kill_sent"],
                 "kill_to_removed_configuration_s": times["crashed_worker_removed_from_configuration"] - times["kill_sent"],
                 "restart_to_served_s": times["recovered_served"] - times["recovered_worker_started"],
-                "sampled_query_status_counts": dict(response_counts),
+                "sampled_query_status_counts_before_cleanup": dict(response_counts),
                 "scope": "single-machine development with the existing index state",
             }
-            (output / "summary.json").write_text(json.dumps(measurements, indent=2) + "\n")
             completed = True
         except Exception as error:
             event("trace_failed", error=str(error))
@@ -236,10 +260,13 @@ def main():
             if completed:
                 try:
                     wait_for("cleanup_complete", lambda row: not own_services(row)
-                             and endpoint not in row["configured_backends"] and healthy_cluster(row), timeout=60)
+                             and baseline_restored(row, seed["cluster"]["members"]), timeout=60)
                 except RuntimeError as error:
                     completed = False
                     event("cleanup_failed", error=str(error))
+                measurements.update(sampled_query_status_counts=dict(response_counts),
+                                    cleanup_verified=completed)
+                (output / "summary.json").write_text(json.dumps(measurements, indent=2) + "\n")
             for name in gateway_files:
                 with (runtime / name).open("rb") as source:
                     source.seek(offsets[name])

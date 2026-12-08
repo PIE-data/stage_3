@@ -1,0 +1,57 @@
+2026/12/08 16:20:30 [notice] 1160#1160: signal 1 (SIGHUP) received from 1149, reconfiguring
+2026/12/08 16:20:30 [notice] 1160#1160: reconfiguring
+2026/12/08 16:20:30 [notice] 1160#1160: using the "epoll" event method
+2026/12/08 16:20:30 [notice] 1160#1160: start worker processes
+2026/12/08 16:20:30 [notice] 1160#1160: start worker process 2309
+2026/12/08 16:20:30 [notice] 2196#2196: gracefully shutting down
+2026/12/08 16:20:30 [notice] 2196#2196: exiting
+2026/12/08 16:20:30 [notice] 2196#2196: exit
+2026/12/08 16:20:30 [notice] 1160#1160: signal 17 (SIGCHLD) received from 2196
+2026/12/08 16:20:30 [notice] 1160#1160: worker process 2196 exited with code 0
+2026/12/08 16:20:30 [notice] 1160#1160: signal 29 (SIGIO) received
+2026/12/08 16:20:32 [notice] 1160#1160: signal 1 (SIGHUP) received from 1149, reconfiguring
+2026/12/08 16:20:32 [notice] 1160#1160: reconfiguring
+2026/12/08 16:20:32 [notice] 1160#1160: using the "epoll" event method
+2026/12/08 16:20:32 [notice] 1160#1160: start worker processes
+2026/12/08 16:20:32 [notice] 1160#1160: start worker process 2331
+2026/12/08 16:20:32 [notice] 2309#2309: gracefully shutting down
+2026/12/08 16:20:32 [notice] 2309#2309: exiting
+2026/12/08 16:20:32 [notice] 2309#2309: exit
+2026/12/08 16:20:32 [notice] 1160#1160: signal 17 (SIGCHLD) received from 2309
+2026/12/08 16:20:32 [notice] 1160#1160: worker process 2309 exited with code 0
+2026/12/08 16:20:32 [notice] 1160#1160: signal 29 (SIGIO) received
+2026/12/08 16:20:33 [error] 2331#2331: *97 connect() failed (111: Connection refused) while connecting to upstream, client: 127.0.0.1, server: _, request: "GET /api/search?q=sea HTTP/1.1", upstream: "http://127.0.0.1:47033/search?q=sea", host: "127.0.0.1:8080"
+2026/12/08 16:20:33 [warn] 2331#2331: *97 upstream server temporarily disabled while connecting to upstream, client: 127.0.0.1, server: _, request: "GET /api/search?q=sea HTTP/1.1", upstream: "http://127.0.0.1:47033/search?q=sea", host: "127.0.0.1:8080"
+2026/12/08 16:20:33 [notice] 1160#1160: signal 1 (SIGHUP) received from 1149, reconfiguring
+2026/12/08 16:20:33 [notice] 1160#1160: reconfiguring
+2026/12/08 16:20:33 [notice] 1160#1160: using the "epoll" event method
+2026/12/08 16:20:33 [notice] 1160#1160: start worker processes
+2026/12/08 16:20:33 [notice] 1160#1160: start worker process 2342
+2026/12/08 16:20:33 [notice] 2331#2331: gracefully shutting down
+2026/12/08 16:20:33 [notice] 2331#2331: exiting
+2026/12/08 16:20:33 [notice] 2331#2331: exit
+2026/12/08 16:20:33 [notice] 1160#1160: signal 17 (SIGCHLD) received from 2331
+2026/12/08 16:20:33 [notice] 1160#1160: worker process 2331 exited with code 0
+2026/12/08 16:20:33 [notice] 1160#1160: signal 29 (SIGIO) received
+2026/12/08 16:20:46 [notice] 1160#1160: signal 1 (SIGHUP) received from 1149, reconfiguring
+2026/12/08 16:20:46 [notice] 1160#1160: reconfiguring
+2026/12/08 16:20:46 [notice] 1160#1160: using the "epoll" event method
+2026/12/08 16:20:46 [notice] 1160#1160: start worker processes
+2026/12/08 16:20:46 [notice] 1160#1160: start worker process 2465
+2026/12/08 16:20:46 [notice] 2342#2342: gracefully shutting down
+2026/12/08 16:20:46 [notice] 2342#2342: exiting
+2026/12/08 16:20:46 [notice] 2342#2342: exit
+2026/12/08 16:20:46 [notice] 1160#1160: signal 17 (SIGCHLD) received from 2342
+2026/12/08 16:20:46 [notice] 1160#1160: worker process 2342 exited with code 0
+2026/12/08 16:20:46 [notice] 1160#1160: signal 29 (SIGIO) received
+2026/12/08 16:20:46 [notice] 1160#1160: signal 1 (SIGHUP) received from 1149, reconfiguring
+2026/12/08 16:20:46 [notice] 1160#1160: reconfiguring
+2026/12/08 16:20:46 [notice] 1160#1160: using the "epoll" event method
+2026/12/08 16:20:46 [notice] 1160#1160: start worker processes
+2026/12/08 16:20:46 [notice] 1160#1160: start worker process 2476
+2026/12/08 16:20:46 [notice] 2465#2465: gracefully shutting down
+2026/12/08 16:20:46 [notice] 2465#2465: exiting
+2026/12/08 16:20:46 [notice] 2465#2465: exit
+2026/12/08 16:20:46 [notice] 1160#1160: signal 17 (SIGCHLD) received from 2465
+2026/12/08 16:20:46 [notice] 1160#1160: worker process 2465 exited with code 0
+2026/12/08 16:20:46 [notice] 1160#1160: signal 29 (SIGIO) received

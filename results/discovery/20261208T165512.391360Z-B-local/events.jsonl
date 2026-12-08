@@ -1,0 +1,21 @@
+{"event": "baseline_healthy", "elapsed_s": 0.5895951080001396, "utc": "2026-12-08T16:55:13.632196+00:00", "request_id": "dbf4e41e0b0f595329ccdf8c8ed45597", "served_by": "local/4be51b07-60bd-4288-96a1-1eb2110cb68e"}
+{"event": "joining_worker_started", "elapsed_s": 3.076688294000178, "utc": "2026-12-08T16:55:16.119291+00:00", "pid": 2651, "worker_id": "ac456d91-e7c7-4e09-8519-833d319e16f3"}
+{"event": "join_registered", "elapsed_s": 28.4422091360002, "utc": "2026-12-08T16:55:42.148428+00:00", "request_id": "1fe213f2dfeebd7082268c1aacf53eca", "served_by": "local/4be51b07-60bd-4288-96a1-1eb2110cb68e"}
+{"event": "join_passing", "elapsed_s": 30.189150976000292, "utc": "2026-12-08T16:55:43.895369+00:00", "request_id": "5d0af8d56ca8c559f6ef3dfd86d64c55", "served_by": "local/703ac52c-9a63-40c8-ad58-c3c6ad8767af"}
+{"event": "join_configured", "elapsed_s": 30.519029178999972, "utc": "2026-12-08T16:55:44.225247+00:00", "request_id": "07dd83c7220f785e271565aa88e7f5d9", "served_by": "local/4be51b07-60bd-4288-96a1-1eb2110cb68e"}
+{"event": "join_served", "elapsed_s": 30.9279990480004, "utc": "2026-12-08T16:55:44.634223+00:00", "request_id": "19d6d98da96a25f0105f5a7ec337a7ab", "served_by": "local/ac456d91-e7c7-4e09-8519-833d319e16f3"}
+{"event": "cluster_safe_before_fault", "elapsed_s": 30.972306846000265, "utc": "2026-12-08T16:55:44.678525+00:00", "request_id": "ddf95bbddecdd3bceb0ecf97483ca440", "served_by": "local/4be51b07-60bd-4288-96a1-1eb2110cb68e"}
+{"event": "kill_sent", "elapsed_s": 30.9728693940001, "utc": "2026-12-08T16:55:44.679087+00:00", "pid": 2651, "worker": "local/ac456d91-e7c7-4e09-8519-833d319e16f3"}
+{"event": "crashed_worker_not_passing", "elapsed_s": 32.19890608900005, "utc": "2026-12-08T16:55:45.905124+00:00", "request_id": "88dd0df008026e1aea5f05d0c48c7600", "served_by": "local/703ac52c-9a63-40c8-ad58-c3c6ad8767af"}
+{"event": "crashed_worker_removed_from_configuration", "elapsed_s": 32.565706909000255, "utc": "2026-12-08T16:55:46.271925+00:00", "request_id": "6434991ee9b6a12d4bc4d1503efd7072", "served_by": null}
+{"event": "survivor_served", "elapsed_s": 34.46331238100038, "utc": "2026-12-08T16:55:48.169529+00:00", "request_id": "52dc3255b691803fce6a7118c8ebbf10", "served_by": "local/4be51b07-60bd-4288-96a1-1eb2110cb68e"}
+{"event": "surviving_cluster_safe", "elapsed_s": 37.71920225800022, "utc": "2026-12-08T16:55:51.425420+00:00", "request_id": "8cb4c6f26be04620489bd9ff822c4539", "served_by": "local/703ac52c-9a63-40c8-ad58-c3c6ad8767af"}
+{"event": "recovered_worker_started", "elapsed_s": 37.725173925000036, "utc": "2026-12-08T16:55:51.431392+00:00", "pid": 2809, "worker_id": "c0aff41a-8199-4899-9556-63c1696ea599"}
+{"event": "recovered_registration_replaced", "elapsed_s": 43.11390059500036, "utc": "2026-12-08T16:55:57.469548+00:00", "request_id": "609c7c70529fd767318e51acde8b2f27", "served_by": "local/703ac52c-9a63-40c8-ad58-c3c6ad8767af"}
+{"event": "recovered_passing", "elapsed_s": 44.84267364200059, "utc": "2026-12-08T16:55:59.198320+00:00", "request_id": "eb1bd08b6b1654683838ccdcb08e8f6c", "served_by": "local/4be51b07-60bd-4288-96a1-1eb2110cb68e"}
+{"event": "recovered_configured", "elapsed_s": 45.14083542800017, "utc": "2026-12-08T16:55:59.496480+00:00", "request_id": "53f990605434b9566a8cf3b87d6d1a9e", "served_by": "local/4be51b07-60bd-4288-96a1-1eb2110cb68e"}
+{"event": "recovered_served", "elapsed_s": 45.4727372389998, "utc": "2026-12-08T16:55:59.828383+00:00", "request_id": "25553a6033d44dbe56942db0ec8152a6", "served_by": "local/c0aff41a-8199-4899-9556-63c1696ea599"}
+{"event": "recovery_verified", "elapsed_s": 45.476732299000105, "utc": "2026-12-08T16:55:59.832377+00:00"}
+{"event": "cleanup_complete", "elapsed_s": 46.38957097999992, "utc": "2026-12-08T16:56:00.745217+00:00", "request_id": "1c172cdfe5e2fd928efef3f0d1a31dca", "served_by": "local/703ac52c-9a63-40c8-ad58-c3c6ad8767af"}
+{"event": "extra_worker_stopped", "elapsed_s": 46.407019461000345, "utc": "2026-12-08T16:56:00.762665+00:00"}
+{"event": "trace_passed", "elapsed_s": 46.4072345630002, "utc": "2026-12-08T16:56:00.762879+00:00"}

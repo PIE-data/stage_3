@@ -74,6 +74,7 @@ Confirm actual routing from access logs and backend responses when measuring rec
 
 ```bash
 python3 scripts/test-gateway.py
+python3 scripts/test-trace-discovery.py
 curl -i 'http://127.0.0.1:8080/api/search?q=sea'
 curl -i 'http://127.0.0.1:8080/documents/sea+ship'
 ```
@@ -107,8 +108,10 @@ The Consul service ID is derived from the advertised HTTP endpoint. Restarting o
 that endpoint updates the previous service entry and its checks. The `worker_id`
 metadata and `X-Served-By` still identify the current process.
 
-At completion the script stops its additional worker and waits for the baseline
-cluster to become safe again. Ctrl+C also stops the additional worker.
+Before starting and after stopping its additional worker, the script waits for
+the original cluster membership to be safe, all original workers' live and ready
+checks to pass in Consul, and the gateway configuration to contain exactly the
+original Search endpoints. Ctrl+C also stops the additional worker.
 A failed run can leave a critical Consul entry until its configured deregistration
 timeout expires.
 
@@ -117,7 +120,10 @@ Results go to `results/discovery/<run-id>/`. The output contains `run.json`,
 the portions of gateway logs written during the run. Timings use a single
 monotonic clock. The summary distinguishes the first observed passing check,
 configuration membership and successful backend response. Sampling and HTTP
-response times bound the observation precision.
+response times bound the observation precision. Each sample also records the
+seed's cluster status. The summary includes query counts both before cleanup and
+for the entire run, plus `cleanup_verified`. A failed cleanup makes the command
+fail; `events.jsonl` must end with `trace_passed` for a successful trace.
 
 This trace exercises design B locally with the existing index state. Record
 request errors as observed. The two-machine experiments, design A trace and

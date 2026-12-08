@@ -1,0 +1,21 @@
+{"event": "baseline_healthy", "elapsed_s": 0.11508016399989174, "utc": "2026-12-08T16:20:22.505326+00:00", "request_id": "a0e3d0815142ef005fcdb6b9a57c8ead", "served_by": "local/4be51b07-60bd-4288-96a1-1eb2110cb68e"}
+{"event": "joining_worker_started", "elapsed_s": 2.22408437099989, "utc": "2026-12-08T16:20:24.614327+00:00", "pid": 2213, "worker_id": "f832270c-815b-41f0-bcfe-baab00fa4e03"}
+{"event": "join_registered", "elapsed_s": 8.85507173499991, "utc": "2026-12-08T16:20:31.245315+00:00", "request_id": "fa963904db89c889e163ec5ecf77079e", "served_by": "local/703ac52c-9a63-40c8-ad58-c3c6ad8767af"}
+{"event": "join_passing", "elapsed_s": 9.90939535199982, "utc": "2026-12-08T16:20:32.299639+00:00", "request_id": "82428355626196546a79df5cccb4f772", "served_by": "local/703ac52c-9a63-40c8-ad58-c3c6ad8767af"}
+{"event": "join_configured", "elapsed_s": 10.188137911000013, "utc": "2026-12-08T16:20:32.578383+00:00", "request_id": "a8c39756c6afdba2bb9a499be9838a1c", "served_by": "local/4be51b07-60bd-4288-96a1-1eb2110cb68e"}
+{"event": "join_served", "elapsed_s": 10.512335192999899, "utc": "2026-12-08T16:20:32.902578+00:00", "request_id": "26aacfec80edcc6361250b9ad964f95d", "served_by": "local/f832270c-815b-41f0-bcfe-baab00fa4e03"}
+{"event": "cluster_safe_before_fault", "elapsed_s": 10.556081757999891, "utc": "2026-12-08T16:20:32.946325+00:00", "request_id": "287394f1316301d1320b69e3bff7d084", "served_by": "local/4be51b07-60bd-4288-96a1-1eb2110cb68e"}
+{"event": "kill_sent", "elapsed_s": 10.55701975199986, "utc": "2026-12-08T16:20:32.947263+00:00", "pid": 2213, "worker": "local/f832270c-815b-41f0-bcfe-baab00fa4e03"}
+{"event": "crashed_worker_not_passing", "elapsed_s": 11.148083412000005, "utc": "2026-12-08T16:20:33.538330+00:00", "request_id": "b50461c287ec6ad0e37fd1e54345538c", "served_by": "local/703ac52c-9a63-40c8-ad58-c3c6ad8767af"}
+{"event": "crashed_worker_removed_from_configuration", "elapsed_s": 11.429347830999859, "utc": "2026-12-08T16:20:33.819589+00:00", "request_id": "5dde8e0e379beeba565533f631e2feb3", "served_by": "local/4be51b07-60bd-4288-96a1-1eb2110cb68e"}
+{"event": "survivor_served", "elapsed_s": 11.436792998999863, "utc": "2026-12-08T16:20:33.827036+00:00", "request_id": "7fdb5ce2678abd46856c8fe0dab50bf6", "served_by": "local/703ac52c-9a63-40c8-ad58-c3c6ad8767af"}
+{"event": "surviving_cluster_safe", "elapsed_s": 14.544725792000008, "utc": "2026-12-08T16:20:36.934969+00:00", "request_id": "381b93df1b399f38aead70f28e2d1f75", "served_by": "local/4be51b07-60bd-4288-96a1-1eb2110cb68e"}
+{"event": "recovered_worker_started", "elapsed_s": 14.553363484999863, "utc": "2026-12-08T16:20:36.943608+00:00", "pid": 2348, "worker_id": "63916467-8943-4a94-8902-018542942668"}
+{"event": "recovered_registration_replaced", "elapsed_s": 20.86142185499989, "utc": "2026-12-08T16:20:44.103196+00:00", "request_id": "613c567ca4b77ad1d14d4dc879b927d9", "served_by": "local/703ac52c-9a63-40c8-ad58-c3c6ad8767af"}
+{"event": "recovered_passing", "elapsed_s": 22.666908241999863, "utc": "2026-12-08T16:20:45.908682+00:00", "request_id": "86bd0887db79881dda6516f515cc4468", "served_by": "local/703ac52c-9a63-40c8-ad58-c3c6ad8767af"}
+{"event": "recovered_configured", "elapsed_s": 22.928659771999946, "utc": "2026-12-08T16:20:46.170433+00:00", "request_id": "485ea6ee203cdae30f2d1880cfe48067", "served_by": "local/4be51b07-60bd-4288-96a1-1eb2110cb68e"}
+{"event": "recovered_served", "elapsed_s": 23.216309420000016, "utc": "2026-12-08T16:20:46.458084+00:00", "request_id": "0b5448e48a3aae15f6103d7057cd5366", "served_by": "local/63916467-8943-4a94-8902-018542942668"}
+{"event": "recovery_verified", "elapsed_s": 23.21667089599987, "utc": "2026-12-08T16:20:46.458444+00:00"}
+{"event": "cleanup_complete", "elapsed_s": 24.06326692499988, "utc": "2026-12-08T16:20:47.305041+00:00", "request_id": "4a6723a40e7667d1f96aabd1a919c088", "served_by": "local/4be51b07-60bd-4288-96a1-1eb2110cb68e"}
+{"event": "extra_worker_stopped", "elapsed_s": 24.083547825999858, "utc": "2026-12-08T16:20:47.325324+00:00"}
+{"event": "trace_passed", "elapsed_s": 24.084649023999873, "utc": "2026-12-08T16:20:47.326424+00:00"}
