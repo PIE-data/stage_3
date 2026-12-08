@@ -19,3 +19,7 @@ jobs:
           cache: maven
       - name: Build and test
         run: mvn -B -ntp verify
+      - name: Check resource monitoring and discovery trace helpers
+        run: |
+          python3 scripts/test-monitor.py
+          python3 scripts/test-trace-discovery.py

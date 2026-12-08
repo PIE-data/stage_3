@@ -55,3 +55,38 @@ Reproduce the procedure with `python3 scripts/trace-discovery.py` after starting
 the local B cluster and gateway as described in `docs/GATEWAY.md`. Each run gets
 a new directory. Its complete evidence includes metadata, samples, events,
 summary, gateway logs and the joining/recovered worker logs.
+
+## Run 20261208T165512.391360Z-B-local
+
+The strengthened trace completed with `cleanup_verified=true` and a final
+`trace_passed` event. At completion the original three Hazelcast members were
+present, the cluster was safe, the original Consul checks passed and nginx's
+configuration contained the two original Search endpoints (7111 and 7121).
+
+There were 161 sampled queries: **143 HTTP 200 and 18 HTTP 503**. Of the 503s,
+10 occurred during join and 8 after SIGKILL; recovery and cleanup had none.
+All 18 gateway access entries had no upstream attempt. During join, both Search
+readiness checks reported `search: index partitions migrating`. After SIGKILL,
+both original Search readiness checks timed out; the killed worker's live check
+reported connection refusal. The eligible pool became empty and nginx returned
+503. These observations establish recovery with transient unavailability, not
+uninterrupted service. They do not prove why the readiness requests timed out.
+
+| Observation | Seconds |
+|---|---:|
+| Start to first observed passing Consul checks | 27.112 |
+| Start to gateway configuration inclusion | 27.442 |
+| Start to first successful response from the new worker | 27.851 |
+| SIGKILL to first observed non-passing check | 1.226 |
+| SIGKILL to removal from gateway configuration | 1.593 |
+| Restart to first successful response from the recovered worker | 7.748 |
+
+The two consecutive failure sequences span monotonic sample start times
+24.096–27.314 s (join) and 32.528–34.180 s (crash). Neighbouring successful
+sample starts are 23.331/27.669 s and 32.207/34.451 s respectively. These are
+sampling observations, not exact outage boundaries. The script records the
+status before reading Consul and the configuration, so a sample can observe
+HTTP 503 and then an already-restored configuration during propagation.
+
+Both runs used the empty index and one physical machine. Raw data is retained
+unchanged. Neither is evidence for full-workload or two-machine fault tolerance.

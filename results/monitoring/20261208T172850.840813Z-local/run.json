@@ -1,0 +1,40 @@
+{
+  "run_id": "20261208T172850.840813Z",
+  "node_id": "local",
+  "design": "B",
+  "scope": "local",
+  "platform": "Linux-6.6.87.2-microsoft-standard-WSL2-x86_64-with-glibc2.39",
+  "kernel": "6.6.87.2-microsoft-standard-WSL2",
+  "logical_cpus": 8,
+  "host_metrics_scope": "Linux kernel view (WSL VM when running under WSL)",
+  "clock_ticks": 100,
+  "page_size": 4096,
+  "interval_s": 1,
+  "network_interval_s": 1,
+  "interfaces": [
+    "eth0",
+    "lo"
+  ],
+  "network": "nethogs",
+  "capture_command": [
+    "/usr/sbin/nethogs",
+    "-t",
+    "-C",
+    "-v",
+    "2",
+    "-d",
+    "1",
+    "-a",
+    "eth0",
+    "lo"
+  ],
+  "nethogs_version": "version 0.8.7-2build2",
+  "source": {
+    "commit": "584282812bd96d99b6cf0a62cd2f5fef339230be",
+    "tracked_changes": true,
+    "monitor_sha256": "08f7b7bc25d7c52098fc7713c629036c7be8943690c201504453955853b6f2dd"
+  },
+  "explicit_processes": [],
+  "gateway_root": "/home/ivan/s3-gateway",
+  "hazelcast": "embedded in each worker JVM; not an additional process"
+}
