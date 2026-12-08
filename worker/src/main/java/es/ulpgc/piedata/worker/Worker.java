@@ -28,12 +28,13 @@ public final class Worker implements AutoCloseable {
     private HazelcastInstance hazelcast;
     private Coordination coordination;
     private Javalin http;
+    private ConsulRegistration registration;
 
     public Worker(WorkerConfig config) {
         this.config = config;
     }
 
-    public Worker start() throws Exception {
+    public synchronized Worker start() throws Exception {
         LOG.info("starting worker node={} worker={} roles={} design={}",
                 config.nodeId(), config.workerId(), config.rolesText(), config.design());
         hazelcast = ClusterNode.start(config);
@@ -47,6 +48,11 @@ public final class Worker implements AutoCloseable {
             roles.add(runner);
         }
         http.start(config.bindHost(), config.httpPort());
+        String agent = config.raw().get("consul.agent.url", "");
+        if (!agent.isEmpty()) {
+            registration = new ConsulRegistration(agent);
+            registration.register(config, http.port());
+        }
         LOG.info("worker ready to accept requests on {}:{} (advertised {}:{})",
                 config.bindHost(), http.port(), config.advertiseHost(), http.port());
         return this;
@@ -69,8 +75,12 @@ public final class Worker implements AutoCloseable {
     }
 
     @Override
-    public void close() {
+    public synchronized void close() {
         LOG.info("stopping worker {}", config.workerId());
+        if (registration != null) {
+            quietly("Consul registration", registration::deregister);
+            registration = null;
+        }
         if (http != null) {
             quietly("http server", http::stop);
         }
