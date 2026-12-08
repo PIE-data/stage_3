@@ -61,6 +61,34 @@ python3 scripts/chaos/queries.py mark --output results/chaos/EXPERIMENT-RUN-01 -
 python3 scripts/chaos/queries.py mark --output results/chaos/EXPERIMENT-RUN-01 --phase after --note 'recovered worker served a query'
 ```
 
+For a **managed worker process** failure, use the controlled command on the
+machine running that worker. Check its roles and PID first:
+
+```bash
+python3 scripts/chaos/fault.py inspect --mode two-machine --design B --node ivan --worker worker-1
+python3 scripts/chaos/fault.py kill --mode two-machine --design B --node ivan --worker worker-1
+```
+
+`kill` verifies the exact repository JAR and deployment environment associated
+with the recorded worker PID, sends SIGKILL via a Linux pidfd and prints a
+JSON event with the UTC timestamp, node, worker and roles. Capture that output
+with the run ID; do not type or reuse a PID from a previous deployment. For a
+local run, `--mode local --node local --worker worker-2 --run-dir RUN_DIR`
+also appends the fault phase directly to the query recorder's events file.
+On two machines the query recorder and the failed worker normally have
+different local filesystems. In that case run `queries.py mark --phase fault`
+on the gateway PC immediately after the kill and retain the actual kill event
+from the worker PC to calculate accurate timings. The marker may lag the kill;
+its timestamp alone is not the fault start time.
+
+After the process failure run, restore the node with the existing
+`scripts/deploy.py stop/start` lifecycle and confirm that the replacement
+worker serves a request before marking `after`. A full node restart is a
+separate recovery operation; record its start time and any transient loss of
+Consul/gateway components rather than treating it as a worker-only restart.
+The node disconnection and network partition scenarios are separate from
+SIGKILL and require the actual two-machine network.
+
 Stop both recorders with Ctrl+C after the `after` phase. Alternatively set
 `--duration SECONDS` in advance; both ways finalize `summary.json`. The
 `fault` event should follow the actual kill/disconnection, and `recovery`
@@ -83,4 +111,6 @@ fault must be induced on the named machine and logged with the actual command.
 
 Run `python3 scripts/chaos/test_queries.py` and
 `python3 scripts/chaos/test_observe.py` to check both recorders against
-in-process HTTP servers without modifying a real cluster.
+in-process HTTP servers without modifying a real cluster. Run
+`python3 scripts/chaos/test_fault.py` to check target validation and signaling
+against a disposable process.

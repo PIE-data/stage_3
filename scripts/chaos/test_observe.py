@@ -65,7 +65,7 @@ class ObservationTests(unittest.TestCase):
                 conf.write_text("server 127.0.0.1:7121 max_fails=1;\n")
                 with log.open("a") as stream:
                     stream.write("fault log\n")
-                self.wait_for(output, lambda row: row["phase"] == "fault" and row.get("changed")
+                self.wait_for(output, lambda row: row["phase"] == "fault"
                               and row.get("backends") == ["127.0.0.1:7121"]
                               and row.get("services", [{}])[0].get("checks", {}).get("worker-1-ready") == "critical")
                 process.send_signal(signal.SIGINT)

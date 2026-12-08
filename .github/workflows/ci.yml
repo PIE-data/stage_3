@@ -26,3 +26,4 @@ jobs:
           python3 scripts/test-deploy.py
           python3 scripts/chaos/test_queries.py
           python3 scripts/chaos/test_observe.py
+          python3 scripts/chaos/test_fault.py
