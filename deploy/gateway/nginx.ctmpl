@@ -1,0 +1,56 @@
+{{- $groups := service "search.pie-worker" | byMeta "design" -}}
+{{- $backends := index $groups (env "S3_DESIGN") -}}
+worker_processes 1;
+daemon off;
+pid nginx.pid;
+error_log logs/error.log info;
+events { worker_connections 1024; }
+http {
+    client_body_temp_path client_temp;
+    proxy_temp_path proxy_temp;
+    log_format requests escape=json
+        '{"time":"$time_iso8601","epoch_s":$msec,"request_id":"$request_id","request":"$request",'
+        '"status":$status,"upstream":"$upstream_addr","served_by":"$upstream_http_x_served_by",'
+        '"request_seconds":$request_time,"upstream_seconds":"$upstream_response_time"}';
+    access_log logs/access.jsonl requests;
+
+    # Match the raw URI so percent-encoded terms stay encoded when put into q.
+    map $request_uri $legacy_query {
+        default "";
+        "~^/documents/(?<encoded_terms>(?:[A-Za-z0-9._~-]|%[0-9A-Fa-f][0-9A-Fa-f])+[+](?:[A-Za-z0-9._~-]|%[0-9A-Fa-f][0-9A-Fa-f])+)(?:[?].*)?$" $encoded_terms;
+    }
+    upstream search_backends {
+        {{ range $backends }}
+        server {{ .Address }}:{{ .Port }} max_fails=1 fail_timeout=2s;
+        {{ else }}
+        server 127.0.0.1:1 down;
+        {{ end }}
+    }
+    server {
+        listen {{ env "S3_GATEWAY_BIND" }}:{{ env "S3_GATEWAY_PORT" }};
+        server_name _;
+        proxy_connect_timeout 2s;
+        proxy_read_timeout 30s;
+        proxy_next_upstream error timeout http_502 http_503 http_504;
+        proxy_next_upstream_tries 2;
+        proxy_set_header Host $host;
+        proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;
+        proxy_set_header X-Forwarded-Proto $scheme;
+        proxy_set_header X-Request-ID $request_id;
+        proxy_hide_header X-Request-ID;
+        add_header X-Request-ID $request_id always;
+
+        location = /api/search {
+            if ($request_method != GET) { return 405; }
+            {{ if not $backends }}return 503;{{ end }}
+            proxy_pass http://search_backends/search;
+        }
+        location /documents/ {
+            if ($request_method != GET) { return 405; }
+            if ($legacy_query = "") { return 400; }
+            {{ if not $backends }}return 503;{{ end }}
+            proxy_pass http://search_backends/search?q=$legacy_query&$args;
+        }
+        location / { return 404; }
+    }
+}

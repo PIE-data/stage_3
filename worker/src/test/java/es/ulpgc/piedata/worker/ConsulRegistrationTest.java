@@ -31,6 +31,8 @@ class ConsulRegistrationTest {
         });
         agent.start();
         try {
+            String previousServiceId = null;
+            String previousWorkerId = null;
             for (String roles : List.of("crawl,index", "search")) {
                 var env = Map.of("WORKER_ROLES", roles, "ADVERTISE_HOST", "127.0.0.1", "SERVER_PORT", "0");
                 var cfg = WorkerConfig.from(AppConfig.load(WorkerConfig.DEFAULTS, env, new Properties()));
@@ -48,6 +50,13 @@ class ConsulRegistrationTest {
                 assertEquals(2, checks.size());
                 assertEquals("http://127.0.0.1:7111/health/live", checks.get(0).getAsJsonObject().get("HTTP").getAsString());
                 assertEquals("http://127.0.0.1:7111/health/ready", checks.get(1).getAsJsonObject().get("HTTP").getAsString());
+                String currentId = json.get("ID").getAsString();
+                if (previousServiceId != null) {
+                    assertEquals(previousServiceId, currentId, "restart on the same endpoint replaces the service");
+                    assertNotEquals(previousWorkerId, cfg.workerId(), "worker identity changes independently");
+                }
+                previousServiceId = currentId;
+                previousWorkerId = cfg.workerId();
                 service.deregister();
                 assertEquals("/v1/agent/service/deregister/" + json.get("ID").getAsString(), calls.remove().path());
             }

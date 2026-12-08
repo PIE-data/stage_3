@@ -11,13 +11,14 @@ import java.net.http.HttpClient;
 import java.net.http.HttpRequest;
 import java.net.http.HttpResponse;
 import java.time.Duration;
+import java.nio.charset.StandardCharsets;
 import java.util.List;
 import java.util.Map;
 import java.util.UUID;
 
 /** Registers one running worker with its local Consul agent. */
 final class ConsulRegistration {
-    private final String serviceId = "worker-" + UUID.randomUUID();
+    private String serviceId;
     private final URI agent;
     private final HttpClient client = HttpClient.newBuilder().connectTimeout(Duration.ofSeconds(3)).build();
 
@@ -27,6 +28,9 @@ final class ConsulRegistration {
 
     void register(WorkerConfig config, int port) throws URISyntaxException {
         URI base = new URI("http", null, config.advertiseHost(), port, null, null, null);
+        // Replacing a process on the same endpoint replaces its stale Consul registration.
+        // Process identity still comes from worker_id in metadata and response headers.
+        serviceId = "worker-" + UUID.nameUUIDFromBytes(base.toString().getBytes(StandardCharsets.UTF_8));
         Map<String, String> live = Map.of("CheckID", serviceId + "-live", "Name", "Worker liveness",
                 "HTTP", base.resolve("/health/live").toString(), "Interval", "2s", "Timeout", "1s",
                 "DeregisterCriticalServiceAfter", "2m");
@@ -41,7 +45,9 @@ final class ConsulRegistration {
     }
 
     void deregister() {
-        put("/v1/agent/service/deregister/" + serviceId, HttpRequest.BodyPublishers.noBody());
+        if (serviceId != null) {
+            put("/v1/agent/service/deregister/" + serviceId, HttpRequest.BodyPublishers.noBody());
+        }
     }
 
     private void put(String path, HttpRequest.BodyPublisher body) {
