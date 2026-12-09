@@ -9,6 +9,7 @@ import http.client
 import json
 import os
 from pathlib import Path
+import re
 import time
 from urllib.error import HTTPError, URLError
 from urllib.parse import urlencode, urlsplit
@@ -40,7 +41,22 @@ def phase_at(path, instant_ns):
     return phase
 
 
-def classify(body, headers, expected_total, minimum_version):
+def reference(path, query):
+    matches = []
+    for line in path.read_text().splitlines():
+        if not line or line.startswith("#"):
+            continue
+        parts = line.split("\t", 2)
+        if len(parts) != 3 or not re.fullmatch(r"[0-9a-f]{64}", parts[0]) or not parts[1].isdigit():
+            raise ValueError(f"Invalid reference row in {path}: {line[:80]}")
+        if parts[2] == query:
+            matches.append((parts[0], int(parts[1])))
+    if len(matches) != 1:
+        raise ValueError(f"Expected exactly one reference for {query!r} in {path}; found {len(matches)}")
+    return matches[0]
+
+
+def classify(body, headers, expected_total, minimum_version, expected_sha=None):
     try:
         value = json.loads(body)
     except (UnicodeDecodeError, json.JSONDecodeError):
@@ -56,6 +72,8 @@ def classify(body, headers, expected_total, minimum_version):
     details = {"total": total, "result_count": len(results)}
     if expected_total is not None and total != expected_total:
         return "incomplete", "total differs from the declared stable reference", details
+    if expected_sha is not None and hashlib.sha256(body).hexdigest() != expected_sha:
+        return "incomplete", "body SHA-256 differs from the reference", details
     if minimum_version is not None:
         try:
             version = int(headers.get("X-Index-Version", ""))
@@ -66,7 +84,7 @@ def classify(body, headers, expected_total, minimum_version):
     return "success", "", details
 
 
-def sample(url, timeout, expected_total=None, minimum_version=None):
+def sample(url, timeout, expected_total=None, minimum_version=None, expected_sha=None):
     started_ns = time.time_ns()
     started = time.monotonic()
     row = {"time_ns": started_ns, "utc": now(), "url": url}
@@ -85,7 +103,7 @@ def sample(url, timeout, expected_total=None, minimum_version=None):
             if response.status != 200:
                 row.update(outcome="failure", reason=f"HTTP {response.status}", body_excerpt=body[:256].decode("utf-8", "replace"))
             else:
-                outcome, reason, details = classify(body, response.headers, expected_total, minimum_version)
+                outcome, reason, details = classify(body, response.headers, expected_total, minimum_version, expected_sha)
                 if outcome == "success" and (not row["request_id"] or not row["served_by"]):
                     outcome, reason = "incomplete", "missing gateway request or worker identity"
                 row.update(outcome=outcome, reason=reason)
@@ -120,14 +138,27 @@ def percentile(values, proportion):
 def run(args):
     if urlsplit(args.gateway).scheme not in ("http", "https") or not urlsplit(args.gateway).netloc:
         raise ValueError("--gateway must be an absolute HTTP(S) URL")
+    expected_sha = None
+    expected_total = args.expect_total
+    if args.expected is not None:
+        expected_sha, reference_total = reference(args.expected, args.query)
+        if expected_total is not None and expected_total != reference_total:
+            raise ValueError("--expect-total disagrees with --expected for this query")
+        expected_total = reference_total
     output = args.output.resolve()
     output.mkdir(parents=True, exist_ok=False)
     events = output / "events.jsonl"
     events.touch()
-    url = args.gateway.rstrip("/") + "/api/search?" + urlencode({"q": args.query})
+    # Benchmark references were captured with limit=10; the raw body includes pagination.
+    parameters = {"q": args.query}
+    if expected_sha is not None:
+        parameters["limit"] = 10
+    url = args.gateway.rstrip("/") + "/api/search?" + urlencode(parameters)
     meta = {"run_id": output.name, "started_utc": now(), "gateway": args.gateway,
             "query": args.query, "interval_s": args.interval, "timeout_s": args.timeout,
-            "duration_s": args.duration, "expected_total": args.expect_total,
+            "duration_s": args.duration, "expected_total": expected_total,
+            "expected_file": str(args.expected.resolve()) if args.expected else None,
+            "expected_sha256": expected_sha,
             "minimum_index_version": args.min_index_version,
             "retries": args.retries, "retry_delay_s": args.retry_delay,
             "method": "one synchronous operation per interval with explicitly recorded retry attempts"}
@@ -147,7 +178,7 @@ def run(args):
                     continue
                 request_seq += 1
                 for attempt in range(args.retries + 1):
-                    row = sample(url, args.timeout, args.expect_total, args.min_index_version)
+                    row = sample(url, args.timeout, expected_total, args.min_index_version, expected_sha)
                     row.update(phase=phase_at(events, row["time_ns"]), request_seq=request_seq,
                                attempt=attempt, is_retry=attempt > 0)
                     stream.write(json.dumps(row) + "\n")
@@ -161,6 +192,14 @@ def run(args):
     except KeyboardInterrupt:
         pass
     finally:
+        # Remote SSH can deliver an event after some affected samples were written.
+        # Reconcile the raw rows against final event timestamps before summarising.
+        if events.exists():
+            for row in rows:
+                row["phase"] = phase_at(events, row["time_ns"])
+            with (output / "queries.jsonl").open("w") as stream:
+                for row in rows:
+                    stream.write(json.dumps(row) + "\n")
         summary = {"run_id": output.name, "ended_utc": now(), "total_attempts": len(rows),
                    "operations": request_seq, "retry_attempts": sum(item["is_retry"] for item in rows),
                    "by_phase": summarise(rows), "completed": True}
@@ -188,6 +227,7 @@ def main():
     recording.add_argument("--gateway", default="http://127.0.0.1:8080")
     recording.add_argument("--query", required=True, help="Stable query with a known reference total")
     recording.add_argument("--expect-total", type=int)
+    recording.add_argument("--expected", type=Path, help="Benchmark TSV of SHA-256, total and query (limit=10)")
     recording.add_argument("--min-index-version", type=int)
     recording.add_argument("--interval", type=float, default=0.25)
     recording.add_argument("--timeout", type=float, default=3)
