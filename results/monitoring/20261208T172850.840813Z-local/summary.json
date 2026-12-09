@@ -1,0 +1,20 @@
+{
+  "host_samples": 58,
+  "process_samples": 580,
+  "network_frames": 62,
+  "network_rows": 497,
+  "completed": true,
+  "error": null,
+  "elapsed_s": 60.150503859999844,
+  "process_network_enabled": true,
+  "components_seen": [
+    "consul",
+    "consul-template",
+    "gateway-supervisor",
+    "monitor",
+    "nginx",
+    "nginx-worker",
+    "worker"
+  ],
+  "process_incarnations_seen": 10
+}

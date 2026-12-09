@@ -46,9 +46,13 @@ Local mode is for development only: reported results come from the deployment on
 - [docs/COORDINATION.md](docs/COORDINATION.md) — tasks, leases, retries, document storage, faults
 - [docs/INDEX.md](docs/INDEX.md) — index placement, update propagation and visibility rule of each design
 - [docs/NETWORK.md](docs/NETWORK.md) — local mode, laboratory PCs (prerequisites, ports), network spike
+- [docs/MONITORING.md](docs/MONITORING.md) — node/process CPU, memory and TCP/UDP network CSVs
+- [docs/DEPLOYMENT.md](docs/DEPLOYMENT.md) — shared local/lab-cluster lifecycle for designs A and B
 - [docs/DATAMART.md](docs/DATAMART.md) — SQLite schema (Stage 2, reused by design A)
 - [docs/SEARCH_SERVICE.md](docs/SEARCH_SERVICE.md), [docs/SEARCH_BENCHMARK.md](docs/SEARCH_BENCHMARK.md) — Stage 2 search API and JMH results
-- [api/openapi.yaml](api/openapi.yaml) — Stage 2 HTTP contract, updated by #6
+- [docs/GATEWAY.md](docs/GATEWAY.md) — Consul Template, nginx, public routes and gateway verification
+- [api/gateway.yaml](api/gateway.yaml) — Stage 3 public search API
+- [api/openapi.yaml](api/openapi.yaml) — inherited service schemas and Stage 2 HTTP contract
 
 ## Modules
 

@@ -95,7 +95,11 @@ class CoordinationClusterTest {
     }
 
     private static void await(String what, BooleanSupplier condition) throws InterruptedException {
-        long deadline = System.nanoTime() + Duration.ofSeconds(30).toNanos();
+        await(what, Duration.ofSeconds(30), condition);
+    }
+
+    private static void await(String what, Duration timeout, BooleanSupplier condition) throws InterruptedException {
+        long deadline = System.nanoTime() + timeout.toNanos();
         while (!holds(condition)) {
             if (System.nanoTime() > deadline) {
                 throw new AssertionError("timed out waiting for " + what);
@@ -181,7 +185,8 @@ class CoordinationClusterTest {
         assertEquals(3, heldByA.size());
         a.hazelcast().getLifecycleService().terminate();
 
-        await("all 30 crawl tasks done", () ->
+        // A terminated member can require the full default 60-second heartbeat timeout to leave.
+        await("all 30 crawl tasks done", Duration.ofSeconds(90), () ->
                 bTasks.summary(job.getJobId()).get("crawl").getOrDefault(Task.DONE, 0L) == 30);
 
         // No task lost with member A and none duplicated: one crawl and one index task per book.

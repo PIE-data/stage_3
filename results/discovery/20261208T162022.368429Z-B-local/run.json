@@ -1,0 +1,98 @@
+{
+  "run_id": "20261208T162022.368429Z-B-local",
+  "scope": "single-machine development",
+  "design": "B",
+  "fault": "SIGKILL of the extra worker only",
+  "seed": {
+    "service": "worker",
+    "status": "running",
+    "port": 7111,
+    "threads_min": 8,
+    "threads_max": 64,
+    "uptime_s": 16,
+    "node_id": "local",
+    "worker_id": "4be51b07-60bd-4288-96a1-1eb2110cb68e",
+    "design": "B",
+    "roles": "index,search",
+    "advertise": "127.0.0.1:7111",
+    "time_ms": 1796746822318,
+    "role_status": {
+      "index": {
+        "implemented": true,
+        "design": "B",
+        "tasks": {
+          "type": "index",
+          "threads": 2,
+          "running": true,
+          "busy": 0,
+          "claimed": 0,
+          "done": 0,
+          "retried": 0,
+          "failed": 0,
+          "rejected": 0
+        }
+      },
+      "search": {
+        "implemented": true,
+        "design": "B",
+        "queries": 0,
+        "index": {
+          "design": "B",
+          "index_version": 0,
+          "visible_books": 0,
+          "terms": 0
+        }
+      }
+    },
+    "cluster": {
+      "name": "pie-data-s3-local",
+      "state": "ACTIVE",
+      "safe": true,
+      "local_member": "[127.0.0.1]:5703",
+      "members": [
+        {
+          "address": "[127.0.0.1]:5701",
+          "node_id": "local",
+          "worker_id": "46e31916-3df6-43ed-a3cc-b46ed267527c",
+          "roles": "crawl,index",
+          "http": "127.0.0.1:7101",
+          "local": false
+        },
+        {
+          "address": "[127.0.0.1]:5703",
+          "node_id": "local",
+          "worker_id": "4be51b07-60bd-4288-96a1-1eb2110cb68e",
+          "roles": "index,search",
+          "http": "127.0.0.1:7111",
+          "local": true
+        },
+        {
+          "address": "[127.0.0.1]:5702",
+          "node_id": "local",
+          "worker_id": "703ac52c-9a63-40c8-ad58-c3c6ad8767af",
+          "roles": "crawl,search",
+          "http": "127.0.0.1:7121",
+          "local": false
+        }
+      ]
+    },
+    "task_loops": {
+      "index": {
+        "type": "index",
+        "threads": 2,
+        "running": true,
+        "busy": 0,
+        "claimed": 0,
+        "done": 0,
+        "retried": 0,
+        "failed": 0,
+        "rejected": 0
+      }
+    }
+  },
+  "gateway_runtime": "/home/ivan/s3-gateway/20261208T160800.774347Z",
+  "extra_endpoint": "127.0.0.1:47033",
+  "query": "sea",
+  "request_model": "one synchronous query per sample",
+  "sampling_sleep_s": 0.25
+}
