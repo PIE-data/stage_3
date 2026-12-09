@@ -26,6 +26,7 @@ public final class JobService {
 
     private static final Logger LOG = LoggerFactory.getLogger(JobService.class);
     public static final String MAP = "jobs";
+    static final int MAX_IDS = 1000;
     private static final DateTimeFormatter ID_TIME = DateTimeFormatter.ofPattern("yyyyMMdd-HHmmss");
 
     private final IMap<String, Job> jobs;
@@ -56,6 +57,46 @@ public final class JobService {
             }
             ids = ids.subList(0, Math.min(count, ids.size()));
         }
+        return create(ids, file.toString());
+    }
+
+    /**
+     * A job for the given books, without a manifest file: used by the freshness benchmark (#8),
+     * which submits one book and measures when it becomes searchable.
+     *
+     * @param idList comma-separated Gutenberg ids, e.g. {@code 1342,84}
+     */
+    public Job submitIds(String idList) {
+        return create(parseIds(idList), "ids:" + idList.strip());
+    }
+
+    static List<Long> parseIds(String idList) {
+        List<Long> ids = new ArrayList<>();
+        for (String part : idList.split(",")) {
+            String s = part.strip();
+            if (s.isEmpty()) {
+                continue;
+            }
+            try {
+                long id = Long.parseLong(s);
+                if (id <= 0) {
+                    throw new NumberFormatException();
+                }
+                ids.add(id);
+            } catch (NumberFormatException e) {
+                throw new IllegalArgumentException("not a book id: '" + s + "'");
+            }
+        }
+        if (ids.isEmpty()) {
+            throw new IllegalArgumentException("ids is empty");
+        }
+        if (ids.size() > MAX_IDS) {
+            throw new IllegalArgumentException("at most " + MAX_IDS + " ids per request");
+        }
+        return ids;
+    }
+
+    private Job create(List<Long> ids, String source) {
         String jobId = "job-" + ZonedDateTime.now(ZoneOffset.UTC).format(ID_TIME) + "-"
                 + Integer.toHexString(ThreadLocalRandom.current().nextInt(0x1000, 0x10000));
         int created = 0;
@@ -64,10 +105,10 @@ public final class JobService {
                 created++;
             }
         }
-        Job job = new Job(jobId, file.toString(), ids.size(), created, node, worker, System.currentTimeMillis());
+        Job job = new Job(jobId, source, ids.size(), created, node, worker, System.currentTimeMillis());
         jobs.set(jobId, job);
         LOG.info("job {}: {} crawl task(s) created from {} ({} already present)",
-                jobId, created, file, ids.size() - created);
+                jobId, created, source, ids.size() - created);
         return job;
     }
 

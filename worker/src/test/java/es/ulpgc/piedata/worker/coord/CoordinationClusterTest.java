@@ -223,6 +223,13 @@ class CoordinationClusterTest {
         assertEquals(5, tasks.getAsJsonObject("crawl").get("PENDING").getAsInt());
 
         post(base + "/admin/jobs?manifest=" + dir.resolve("missing.txt"), 400);
+
+        // a job of single books, without a manifest file (freshness benchmark, #8)
+        JsonObject byIds = post(base + "/admin/jobs?ids=16,17", 201);
+        assertEquals(2, byIds.get("requested").getAsInt());
+        assertEquals(1, byIds.get("created").getAsInt(), "book 16 already has a crawl task");
+        post(base + "/admin/jobs?ids=17,x", 400);
+        post(base + "/admin/jobs?ids=18&count=1", 400);
     }
 
     private static JsonObject post(String url, int expectedStatus) throws Exception {
