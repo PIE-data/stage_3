@@ -1,0 +1,52 @@
+worker_processes auto;
+pid nginx.pid;
+error_log logs/error.log warn;
+
+events {
+    worker_connections 1024;
+}
+
+http {
+    client_body_temp_path client_temp;
+    proxy_temp_path proxy_temp;
+    fastcgi_temp_path fastcgi_temp;
+    uwsgi_temp_path uwsgi_temp;
+    scgi_temp_path scgi_temp;
+
+    default_type text/plain;
+    charset utf-8;
+    sendfile on;
+    tcp_nopush on;
+    keepalive_timeout 65;
+
+    log_format mirror_requests escape=json
+        '{"time":"$time_iso8601","epoch_s":$msec,"remote_addr":"$remote_addr",'
+        '"method":"$request_method","uri":"$uri","status":$status,'
+        '"bytes_sent":$body_bytes_sent,"request_seconds":$request_time,'
+        '"user_agent":"$http_user_agent"}';
+
+    access_log logs/access.jsonl mirror_requests;
+
+    server {
+        listen __MIRROR_BIND__:__MIRROR_PORT__;
+        server_name _;
+
+        location = /health {
+            default_type application/json;
+            access_log off;
+            return 200 '{"status":"UP","service":"corpus-mirror"}\n';
+        }
+
+        location ~ ^/cache/epub/[0-9]+/pg[0-9]+\.txt$ {
+            if ($request_method !~ ^(GET|HEAD)$) {
+                return 405;
+            }
+            root "__MIRROR_ROOT__";
+            try_files $uri =404;
+        }
+
+        location / {
+            return 404;
+        }
+    }
+}
