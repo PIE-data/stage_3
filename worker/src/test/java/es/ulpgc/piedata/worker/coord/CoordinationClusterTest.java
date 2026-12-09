@@ -57,7 +57,7 @@ class CoordinationClusterTest {
 
     private Worker start(String workerId) throws Exception {
         Map<String, String> env = new HashMap<>();
-        env.put("WORKER_ROLES", "crawl,index");
+        env.put("WORKER_ROLES", "search");
         env.put("NODE_ID", "node-" + workerId);
         env.put("WORKER_ID", workerId);
         env.put("SERVER_PORT", "0");
