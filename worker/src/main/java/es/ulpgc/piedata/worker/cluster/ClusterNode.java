@@ -83,6 +83,8 @@ public final class ClusterNode {
                 .setInMemoryFormat(InMemoryFormat.OBJECT));
         config.addMapConfig(new MapConfig("index.bookterms").setBackupCount(1).setAsyncBackupCount(0));
         config.addMapConfig(new MapConfig("index.manifest").setBackupCount(1).setAsyncBackupCount(0));
+        config.addMapConfig(new MapConfig("index.deltas").setBackupCount(1).setAsyncBackupCount(0));
+        config.addMapConfig(new MapConfig("index.applied").setBackupCount(1).setAsyncBackupCount(0));
 
         config.getMemberAttributeConfig()
                 .setAttribute(ATTR_NODE, c.nodeId())

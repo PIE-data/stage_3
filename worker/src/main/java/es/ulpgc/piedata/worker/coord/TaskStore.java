@@ -13,6 +13,7 @@ import java.util.Collection;
 import java.util.Collections;
 import java.util.List;
 import java.util.Map;
+import java.util.Objects;
 import java.util.Optional;
 import java.util.TreeMap;
 
@@ -97,6 +98,40 @@ public final class TaskStore {
     TaskProcessors.Outcome fail(Task claimed, String error, boolean permanent) {
         return map.executeOnKey(claimed.getTaskId(), TaskProcessors.Finish.failed(
                 worker, claimed.getAttempt(), now(), error, permanent, settings.maxAttempts()));
+    }
+
+    public enum Outcome { DONE, RETRY, FAILED, REJECTED }
+
+    public Outcome completeTask(Task claimed, long elapsedMs) {
+        Objects.requireNonNull(claimed, "claimed task must not be null");
+        TaskProcessors.Outcome outcome = complete(claimed);
+        logTaskOutcome(claimed, outcome, null, Math.max(0L, elapsedMs));
+        return Outcome.valueOf(outcome.name());
+    }
+
+    public Outcome failTask(Task claimed, String error, boolean permanent, long elapsedMs) {
+        Objects.requireNonNull(claimed, "claimed task must not be null");
+        String reason = (error == null || error.isBlank()) ? "task failed" : error;
+        TaskProcessors.Outcome outcome = fail(claimed, reason, permanent);
+        logTaskOutcome(claimed, outcome, reason, Math.max(0L, elapsedMs));
+        return Outcome.valueOf(outcome.name());
+    }
+
+    private static void logTaskOutcome(Task task, TaskProcessors.Outcome outcome, String error, long elapsedMs) {
+        MDC.put(MDC_TASK, task.getTaskId());
+        try {
+            switch (outcome) {
+                case DONE -> LOG.info("completed {} attempt {} in {} ms", task.getTaskId(), task.getAttempt(), elapsedMs);
+                case RETRY -> LOG.warn("failed {} attempt {} after {} ms, will be retried: {}",
+                        task.getTaskId(), task.getAttempt(), elapsedMs, error);
+                case FAILED -> LOG.error("failed {} permanently at attempt {}: {}",
+                        task.getTaskId(), task.getAttempt(), error);
+                case REJECTED -> LOG.warn("result of {} attempt {} rejected: the lease had expired and the task was re-claimed",
+                        task.getTaskId(), task.getAttempt());
+            }
+        } finally {
+            MDC.remove(MDC_TASK);
+        }
     }
 
     /**

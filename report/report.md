@@ -51,3 +51,88 @@ All 185 tests across the multi-module Maven suite (`mvn -o test`) pass, includin
 - **Permanent and Transient Failures**: in a mixed 4-book job, a missing book (`2002`) and a markerless book (`2003`) failed on attempt 1 with `NOT_FOUND` and `NO_MARKERS` (no `index` task created), while a book returning transient HTTP `503` errors (`2004`) succeeded on task attempt 2.
 
 *(Two-machine physical Tier 1000 throughput and failover measurements collected on the two laptops via `scripts/mirror.sh` and `GET /admin/crawl/metrics` will be recorded here once the physical cluster run is executed.)*
+
+
+# Design A — Complete Local Index Copies
+
+## 1. Index Placement and Batched Delta Publication
+
+### 1.1 Local SQLite Index Placement
+
+In Design A, every worker running the `search` role maintains a complete, self-contained copy of the positional inverted index on its own local disk at `${data.dir}/datamarts/datamart.db`, reusing the Stage 2 `Datamart` SQLite schema (`books`, `terms`, `postings` `WITHOUT ROWID`, filter indexes on `language`, `release_year`, and `author`, and `schema_info`) in Write-Ahead Logging (`WAL`) mode. Copies are never shared across processes or over the laboratory network: deploying $R$ search workers across the laboratory PCs produces $R$ full data replicas and $R$ independent service replicas. Because `SearchService` and `SearchCatalog` open read-only connections (`mode=ro`, `PRAGMA query_only = ON`) directly against the local SQLite file, query execution performs zero network calls, zero cross-node serialization, and continues unaffected even if other cluster members or indexers are slow or temporarily unavailable.
+
+### 1.2 Batched Indexing and Versioned Delta Publication
+
+Unlike Stage 2—where a single `IndexingService` wrote directly to one shared SQLite file—Design A decouples tokenization from local SQLite storage through versioned **deltas** coordinated in Hazelcast (`es.ulpgc.piedata.worker.designa`: `LocalIndexRole`, `IndexDelta`, and `DesignACoordinator`):
+
+1. **Batch Claiming with Lease Renewal**: Each worker configured with the `index` role runs `index.threads` parallel batch loops. When a loop claims an initial `PENDING` `index:<book_id>` task via `TaskStore.claim`, it immediately registers the claim on a background lease-renewal scheduler (`task.renew.ms = 10 s` against a `30 s` lease) and greedily claims additional `PENDING` tasks up to `index.a.batch.size` (16 by default). If fewer than `batch_size` tasks are immediately available, it waits once for `index.a.batch.wait.ms` (`25 ms`) to coalesce concurrent completions without adding noticeable latency to single-book updates.
+2. **Document Verification and Stage 2 Tokenization**: For each task in the batch, `LocalIndexRole` retrieves the replicated `Document` from `DocumentStore` and verifies its UTF-8 SHA-256 digests (`Document.verify()`). A corrupted document fails immediately on attempt 1 with `PermanentTaskException("CHECKSUM_MISMATCH", ...)` without aborting valid sibling books in the same batch; a transiently missing document during partition migration is returned to `PENDING` for retry. Valid documents are converted into `IndexedBook` instances using Stage 2's `BookIndexer` (`HeaderParser` + `Tokenizer`).
+3. **Atomic Version Assignment and Ordered Publication**: Once a non-empty batch of `IndexedBook`s is built, `DesignACoordinator.publishDelta` executes the deterministic `BumpPublishedVersion` `EntryProcessor` on key `"published"` of the replicated `index.manifest` map (`backup-count=1`) to obtain a strictly monotonic global index version $v \in \{1, 2, \dots\}$. It then writes the `IndexDelta` (containing version $v$, the serialized books and posting lists, `published_by_node`, `published_by_worker`, and timestamp) synchronously to `index.deltas` under key $v$ (`backup-count=1`). Only after both the primary and backup copies of `index.deltas[v]` are committed does `LocalIndexRole` mark the batch's `index:<book_id>` tasks `DONE` via `TaskStore.completeTask` (or returns them to `PENDING` if delta publication fails). If an indexer crashes after storing `index.deltas[v]` but before completing its tasks, the expired tasks are later re-indexed into a higher delta $v' > v$; because `Datamart.writeAll` deletes a book's prior postings and decrements affected `df` counts before inserting the new rows, re-applying the same book in a later delta is strictly idempotent.
+
+## 2. Sync Thread, Atomic Visibility Rule, Readiness Lag, and Telemetry
+
+### 2.1 Delta Synchronization and Single-Transaction Commit
+
+Each search worker runs a dedicated background synchronization thread (`LocalSearchRole` paired with `LocalDatamartStore`). To minimize propagation delay during single-book freshness probes while keeping idle overhead negligible, the sync thread subscribes to a Hazelcast entry listener on `index.manifest["published"]`—waking immediately whenever a new delta version is published—backed by a periodic fallback poll (`index.a.sync.ms = 200 ms`).
+
+Whenever the local version $v_{\text{local}}$ trails the published version $v_{\text{published}}$, the sync thread fetches and applies sequential deltas $v = v_{\text{local}} + 1, \dots, v_{\text{published}}$ in strict version order. Each delta is applied through `Datamart.writeAll(books, version)` inside **one SQLite `BEGIN IMMEDIATE ... COMMIT` transaction**:
+
+1. Previous postings and `df` contributions of any re-indexed book in the batch are removed;
+2. Metadata rows are upserted into `books`, all postings of the batch are sorted in `(term, book_id)` UTF-8 B-tree key order and batch-inserted into `postings`, and `terms.df` is incremented once per distinct term;
+3. `INSERT OR REPLACE INTO schema_info (key, value) VALUES ('applied_version', v)` records the new local version inside the **same transaction**.
+
+If an error or process crash interrupts delta application, SQLite rolls back both the index rows and `applied_version` atomically. Conversely, when a search worker restarts over an existing `data.dir`, `LocalDatamartStore.open` reads `schema_info['applied_version']` on startup and resumes directly from its committed version without re-applying earlier deltas.
+
+### 2.2 Visibility Rule, Readiness (`/health/ready`), and Per-Node Telemetry
+
+In Design A, **an update becomes visible on a search worker at the exact instant that worker commits the delta's SQLite transaction**. Every incoming query (`GET /search`, `GET /search/filters`, `GET /books/{book_id}`) executes inside a single read-only WAL transaction (`SearchDatabase.read`), guaranteeing snapshot isolation—a query sees either all books of a delta or none of them, never a partially indexed book—and returns the observed local version in the `X-Index-Version` HTTP header.
+
+Readiness on `GET /health/ready` enforces the bounded-lag rule required by Consul and the gateway (`index.max.lag = 1` by default):
+
+- If $v_{\text{published}} = 0$ (empty cluster before any book is indexed), the search worker reports `200 READY`.
+- Once $v_{\text{published}} > 0$, the worker reports `200 READY` if and only if it is not currently installing a bootstrap snapshot, $v_{\text{local}} > 0$, and
+  $$v_{\text{local}} \ge \max(1,\; v_{\text{published}} - \text{index.max.lag}).$$
+
+Requiring $v_{\text{local}} > 0$ whenever $v_{\text{published}} > 0$ prevents a newly started, empty search worker from receiving live traffic before bootstrapping even when `index.max.lag >= 1`, while allowing a small non-zero lag once bootstrapped avoids transient `503` routing flaps across search replicas each time an indexer publishes a delta.
+
+Each search node exposes its live local index state both on `GET /status` (`role_status.search.index`), on `GET /internal/index/stats`, and in the cluster-wide `index.applied` Hazelcast map: `local_version`, `published_version`, `lag`, `max_lag`, `last_apply_ms`, `total_apply_ms`, `avg_apply_ms`, `deltas_applied`, `snapshots_installed`, on-disk footprint `disk_bytes` / `disk_size_mb` (summing `datamart.db`, `datamart.db-wal`, and `datamart.db-shm`), and row counts (`books_indexed`, `terms`, `postings`).
+
+## 3. Delta Compaction, Peer Snapshot Bootstrap, Costs, and Verification
+
+### 3.1 Live-Member-Aware Delta Compaction
+
+Holding every historical `IndexDelta` in Hazelcast RAM indefinitely would negate Design A's memory advantage. After applying a delta (or snapshot), each search worker publishes its `WorkerIndexState` (worker and node identity, bound HTTP address, `local_version`, `last_apply_ms`, `disk_bytes`, and `ready` flag) to `index.applied` and invokes `DesignACoordinator.compactAppliedDeltas()`:
+
+1. Stale entries in `index.applied` whose `worker_id` is no longer present in `HazelcastInstance.getCluster().getMembers()` are pruned first, ensuring a crashed or stopped search worker never blocks compaction indefinitely.
+2. Compaction inspects all currently live cluster members carrying the `search` role. If no live search member exists, or if any live search member is still at `local_version == 0` (bootstrapping), no deltas are deleted.
+3. Otherwise, let $v_{\min} = \min_{w \in \text{live search}} \text{applied}(w)$. `DesignACoordinator` monotonically advances `"compacted"` in `index.manifest` to $v_{\min}$ via the `AdvanceWatermark` `EntryProcessor` and deletes every entry $v \le v_{\min}$ from `index.deltas`.
+
+Because `"compacted"` is advanced before `index.deltas.delete(v)` and a newly joined search member immediately registers `local_version = 0` in the cluster, two invariants hold: a search worker never confuses an in-flight publication ($v > v_{\text{compacted}}$) with a compacted delta ($v \le v_{\text{compacted}}$), and new deltas published while a joining node downloads a snapshot at $V_{\text{snap}}$ are retained in `index.deltas` until the joining node finishes catching up.
+
+### 3.2 Automatic Peer Snapshot Bootstrap (`GET /internal/index/snapshot`)
+
+When a new search node joins—or a stopped node restarts with an empty or stale disk copy where `next_version = local_version + 1 <= compacted_version` and `index.deltas[next_version]` has already been compacted—it recovers automatically without manual file copies:
+
+1. **Consistent WAL-Safe Snapshot Generation**: Candidate peers in `index.applied` are filtered to live members with `applied_version >= next_version` and ordered by `ready` status and highest `applied_version`. Calling `GET /internal/index/snapshot` on the chosen peer invokes `Datamart.snapshotTo`, which runs SQLite `VACUUM INTO` into a staging file and streams it back with `X-Index-Version: V_snap`. Unlike copying a raw WAL-mode `datamart.db` file from disk, `VACUUM INTO` produces a single, self-contained, transactionally consistent SQLite database containing `schema_info['applied_version'] = V_snap` without blocking concurrent readers.
+2. **Pre-Swap Verification and Atomic Replacement**: On the bootstrapping node, `LocalDatamartStore.installSnapshot` opens the downloaded temporary file in read-only mode **before** touching the live database, verifying `PRAGMA quick_check = "ok"` and confirming that `schema_info['applied_version']` matches `X-Index-Version`. Only after verification passes does it acquire an exclusive `ReentrantReadWriteLock` write lock, close the local writer connection, delete any stale `datamart.db-wal` and `datamart.db-shm` files, atomically replace `datamart.db`, and reopen `Datamart` at version $V_{\text{snap}}$.
+3. **Delta Catch-Up to Readiness**: Immediately after installing snapshot $V_{\text{snap}}$, the sync loop applies any remaining deltas $V_{\text{snap}} + 1, \dots, v_{\text{published}}$ from `index.deltas`, reports its updated state to `index.applied`, triggers compaction, and transitions `/health/ready` to `200 READY`.
+
+### 3.3 Architectural Trade-Offs and Costs of Design A
+
+Compared with Design B's partitioned in-memory index, Design A makes a deliberate trade-off between **query-path locality** and **replication/propagation overhead**:
+
+- **Query-Path Advantages**: Every search worker holds the complete index locally. Queries require zero network hops, zero remote `EntryProcessor` calls or posting-list transfers, and remain insulated from peer GC pauses, network jitter, or Hazelcast partition migrations. Storing postings in disk-backed SQLite B-trees (cached by SQLite's page cache and the OS page cache) also keeps JVM heap usage small and predictable as the corpus grows.
+- **Storage, Write, Freshness, and Recovery Costs**:
+  1. **$R$-Fold Disk and Write Amplification**: Storing a full copy on each of $R$ search workers consumes $O(R \cdot |I|)$ disk space, and every published delta must be independently written and B-tree-indexed by all $R$ search workers.
+  2. **Publication-to-Visibility Freshness Delay**: A newly indexed book is not searchable until a batch delta is published to Hazelcast and committed by each search worker's local SQLite transaction (`last_apply_ms`), introducing a brief propagation lag governed by `index.a.batch.wait.ms` and `index.max.lag`.
+  3. **Snapshot Bootstrap Cost**: Bringing up a new or replacement search worker transfers the full SQLite snapshot over HTTP (`VACUUM INTO` + network stream + atomic swap) plus trailing deltas, so recovery time grows linearly with total index size $|I|$.
+
+### 3.4 Functional and Equivalence Verification
+
+All 197 tests across the Maven reactor pass (`mvn -o test`), including 6 dedicated Design A tests in `LocalDatamartStoreTest` (3 tests) and `DesignAClusterTest` (3 tests):
+
+- **Golden 20 Equivalence Across Multiple Nodes**: Indexing the 20 golden books in batches (`batch_size = 5`) across `lab-pc-01` and `lab-pc-02` published multiple versioned deltas, synchronized both local SQLite copies, compacted `index.deltas` down to `0` buffered entries, produced the exact Stage 1/2 canonical export SHA-256 (`b36095ef3966ccd1b5f273f914859aa83ff82e2499f695a422e364e8ecf0fc94`) via `GET /internal/index/export` on both nodes, and returned byte-identical JSON responses and bit-identical TF-IDF scores to the Stage 2 SQLite oracle across `spec/queries` (`single`, `and2`, `and3`, `absent`, stop-word queries, and `author`/`language`/`year`/pagination filters).
+- **Compaction and Automatic Snapshot + Delta Recovery**: After compacting early deltas and stopping `lab-pc-02` (verifying that departed workers are pruned so `lab-pc-01` continues compacting new deltas), both a brand-new third node (`lab-pc-03`, empty `data.dir`) and a restarted `lab-pc-02` (stale disk copy) automatically downloaded `GET /internal/index/snapshot`, applied concurrent trailing deltas, became `200 READY`, and matched `expected.sha256` and all query answers with zero manual file copies.
+- **Readiness Lag and Fault Isolation**: Verified `200`/`503` transitions across `index.max.lag` boundaries (including `503` on an unbootstrapped `local_version = 0` node when `published = 1, max_lag = 1`), corrupted-snapshot rejection without harming a live datamart, duplicate-book delta idempotency (`inconsistentTerms() == 0`), and `CHECKSUM_MISMATCH` permanent failure isolation.
+
+*(Official Tier 1000 query equivalence, freshness, latency, throughput, and disk-size figures from the laboratory PCs will be recorded via `scripts/bench-compare.sh` during the laboratory benchmark session.)*

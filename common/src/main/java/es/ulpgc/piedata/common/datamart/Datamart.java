@@ -27,6 +27,7 @@ import java.util.HashSet;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Objects;
 import java.util.Set;
 
 /**
@@ -188,6 +189,87 @@ public final class Datamart implements AutoCloseable {
                 addTerms(add, df);
             }
         });
+    }
+
+    private static final String APPLIED_VERSION_KEY = "applied_version";
+    private static final String UPSERT_SCHEMA_INFO =
+            "INSERT OR REPLACE INTO schema_info (key, value) VALUES (?, ?)";
+    private static final String SELECT_SCHEMA_INFO =
+            "SELECT value FROM schema_info WHERE key = ?";
+
+    public synchronized void writeAll(Collection<IndexedBook> books, long appliedVersion) throws SQLException {
+        Objects.requireNonNull(books, "books must not be null");
+        if (appliedVersion < 0L) {
+            throw new IllegalArgumentException("appliedVersion must not be negative: " + appliedVersion);
+        }
+        String indexedAt = now();
+        Map<Long, IndexedBook> unique = new LinkedHashMap<>();
+        for (IndexedBook b : books) {
+            Objects.requireNonNull(b, "book entry must not be null");
+            unique.remove(b.bookId());
+            unique.put(b.bookId(), b);
+        }
+        inTransaction(() -> {
+            if (!unique.isEmpty()) {
+                removePrevious(unique.keySet());
+                Map<String, Integer> df = insertBooksAndPostings(unique.values(), indexedAt);
+                try (PreparedStatement add = connection.prepareStatement(ADD_DF)) {
+                    addTerms(add, df);
+                }
+            }
+            try (PreparedStatement upsert = connection.prepareStatement(UPSERT_SCHEMA_INFO)) {
+                upsert.setString(1, APPLIED_VERSION_KEY);
+                upsert.setString(2, Long.toString(appliedVersion));
+                upsert.executeUpdate();
+            }
+        });
+    }
+
+    public synchronized long appliedVersion() throws SQLException {
+        try (PreparedStatement select = connection.prepareStatement(SELECT_SCHEMA_INFO)) {
+            select.setString(1, APPLIED_VERSION_KEY);
+            try (ResultSet rows = select.executeQuery()) {
+                if (!rows.next()) {
+                    return 0L;
+                }
+                String raw = rows.getString(1);
+                if (raw == null || raw.isBlank()) {
+                    return 0L;
+                }
+                try {
+                    return Long.parseLong(raw.trim());
+                } catch (NumberFormatException e) {
+                    throw new SQLException("Invalid applied_version in schema_info: '" + raw + "'", e);
+                }
+            }
+        }
+    }
+
+    public synchronized long snapshotTo(Path destinationFile) throws SQLException {
+        Objects.requireNonNull(destinationFile, "destinationFile must not be null");
+        Path target = destinationFile.toAbsolutePath().normalize();
+        try {
+            Path parent = target.getParent();
+            if (parent != null) {
+                Files.createDirectories(parent);
+            }
+            Files.deleteIfExists(target);
+        } catch (IOException e) {
+            throw new SQLException("Cannot prepare snapshot destination " + target, e);
+        }
+        long capturedVersion = appliedVersion();
+        String escapedTarget = target.toString().replace("'", "''");
+        try (Statement statement = connection.createStatement()) {
+            statement.execute("VACUUM INTO '" + escapedTarget + "'");
+            return capturedVersion;
+        } catch (SQLException e) {
+            try {
+                Files.deleteIfExists(target);
+            } catch (IOException cleanupFailure) {
+                e.addSuppressed(cleanupFailure);
+            }
+            throw e;
+        }
     }
 
     /** Removes a book (metadata and postings) in one transaction; nothing happens if it is absent. */
