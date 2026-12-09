@@ -67,7 +67,9 @@ java -jar bench-client/target/bench-client.jar probes --datamart <tier-1000 data
 The client submits one book (`POST /admin/jobs?ids=N`) and polls `/search?q=<term>` on each
 backend every 50 ms. Freshness therefore includes crawl, store, index and propagation, which is
 what a user sees; the same path in A and B. A book can be measured once per deployment (after that
-it is in the index), so the cluster is reset between repetitions.
+it is in the index), so the cluster is reset between repetitions. `bench-compare.sh` runs freshness
+first, then submits the whole tier 1000 and waits until no crawl or index task is open, and only
+then runs `verify` and the load measurements: every design is measured on the full index.
 
 CPU, memory and network per node come from `scripts/monitor.sh` (#6), started on every PC for the
 duration of the runs; recovery figures come from the chaos tests (#7).
@@ -83,7 +85,8 @@ DESIGN=B CONFIG=lab-2pc URL=http://<gateway>:8080/api \
 
 Then the same with `DESIGN=A`, and both again for each configuration (2 PCs baseline, then more
 PCs as available). Results: `results/bench/<config>/<design>/`. With Consul (#6) use
-`CONSUL=http://<pc>:8500` instead of `BACKENDS`: the passing instances are read before every book.
+`CONSUL=http://<pc>:8500` instead of `BACKENDS`: the passing `pie-worker` instances with tag
+`search` are read before every book (the Consul HTTP API must be reachable from the client PC).
 
 For each configuration also record in `results/bench/<config>/setup.md`: hardware of every PC
 (`results/network/lab-pcs.md`), which roles run where, heap, Hazelcast backup count, network.
