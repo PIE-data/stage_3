@@ -116,9 +116,9 @@ Other internal routes (not exposed by the gateway):
 
 | Fault | Tasks | Documents | Expected behaviour |
 |---|---|---|---|
-| Worker process killed (1 of 2 machines) | backups promoted; claimed tasks requeued after the lease | backups promoted | work continues on the other machine; no loss |
+| Worker process killed (1 machine) | backups promoted; claimed tasks requeued after the lease | backups promoted | work continues on the other machine; no loss |
 | Machine disconnected | same as above after the Hazelcast heartbeat timeout | same | as above; when it returns it rejoins and receives partitions again |
-| Network partition between the 2 machines | each side continues alone (split brain) | each side keeps its own copy | **limit test**: after healing, Hazelcast merges with `LatestUpdateMergePolicy` (most recently updated copy of each entry wins); repeated work possible, checked by `reconcile.py` |
+| Network partition between the lab PCs | each side continues alone (split brain) | each side keeps its own copy | **limit test**: after healing, Hazelcast merges with `LatestUpdateMergePolicy` (most recently updated copy of each entry wins); repeated work possible, checked by `reconcile.py` |
 | Both machines lost | — | in-memory copies lost; local disk copies remain | beyond tolerance |
 
 The single-loss guarantees hold only from a **safe** cluster: every partition has its backup in
@@ -127,8 +127,10 @@ partitions migrate for a few seconds; losing a member during that window can los
 partitions whose copy was not finished. Fault tests (#7) therefore start only when both workers
 report `safe`.
 
-With 2 members there is no majority, so split-brain protection (quorum) cannot be enabled
-without stopping the cluster on any single loss. This is a declared limit (ARCHITECTURE.md §7).
+With 2 members (2 PCs) there is no majority, so split-brain protection (quorum) cannot be enabled
+without stopping the cluster on any single loss. With 3 or more lab PCs a quorum (majority of
+members) can be enabled on the coordination maps, and `backup-count` must be raised to the number
+of concurrent losses tested (#7). The choice is recorded in the report (ARCHITECTURE.md §7).
 
 ## 7. Evidence written to the logs
 
