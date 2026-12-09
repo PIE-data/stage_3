@@ -26,7 +26,7 @@ import java.util.Map;
  * The Hazelcast member embedded in every worker (docs/COORDINATION.md section 2).
  *
  * <p>Discovery is an explicit TCP-IP member list ({@code hz.members}); multicast is disabled
- * because Wi-Fi and WSL networks often drop it. Each member publishes its node, worker and roles
+ * because many networks (laboratory LANs, Wi-Fi, WSL) drop it. Each member publishes its node, worker and roles
  * as member attributes, so any member can tell which machine and process holds a partition or
  * runs a task.
  */

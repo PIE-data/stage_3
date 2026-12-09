@@ -37,14 +37,14 @@ class WorkerConfigTest {
     void rolesAndIdentityComeFromEnvironmentWithoutCodeChanges() {
         WorkerConfig c = load(Map.of(
                 "WORKER_ROLES", " Search , crawl ",
-                "NODE_ID", "laptop-ivan",
+                "NODE_ID", "lab-pc-02",
                 "WORKER_ID", "w-7",
                 "DESIGN", "b",
                 "HZ_MEMBERS", "192.168.1.10, 192.168.1.11:5702",
                 "ADVERTISE_HOST", "192.168.1.11"));
         assertEquals(Set.of(Role.CRAWL, Role.SEARCH), c.roles());
         assertEquals("crawl,search", c.rolesText(), "fixed order, lower case");
-        assertEquals("laptop-ivan", c.nodeId());
+        assertEquals("lab-pc-02", c.nodeId());
         assertEquals("w-7", c.workerId());
         assertEquals(WorkerConfig.Design.B, c.design());
         assertEquals(List.of("192.168.1.10", "192.168.1.11:5702"), c.hzMembers());
