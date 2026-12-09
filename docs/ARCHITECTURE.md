@@ -3,7 +3,7 @@
 Status: **binding contract** for issues #2–#9. Change it only through a pull request that every
 affected owner approves. Companion contracts: [COORDINATION.md](COORDINATION.md) (tasks and
 documents), [INDEX.md](INDEX.md) (index placement and visibility in designs A and B),
-[NETWORK.md](NETWORK.md) (local mode and the two machines), [DATAMART.md](DATAMART.md) (SQLite
+[NETWORK.md](NETWORK.md) (local mode and the laboratory PCs), [DATAMART.md](DATAMART.md) (SQLite
 schema, reused by design A).
 
 ## 1. What changes from Stage 2
@@ -53,13 +53,13 @@ Details and exact rules: [INDEX.md](INDEX.md).
 ```mermaid
 flowchart LR
     C["clients / bench-client"] -->|"GET /api/search, /documents/..."| GW
-    subgraph M1["machine 1 — Andrea's laptop"]
+    subgraph M1["lab PC 1"]
         GW["gateway: nginx + Consul Template<br/>(supporting)"]
         CS["Consul server<br/>(supporting)"]
         MR["corpus mirror<br/>(supporting)"]
         W1["worker-1<br/>roles crawl,index,search<br/>+ Hazelcast member"]
     end
-    subgraph M2["machine 2 — Ivan's laptop"]
+    subgraph M2["lab PC 2 (… lab PC N)"]
         CA["Consul agent<br/>(supporting)"]
         W2["worker-2<br/>roles crawl,index,search<br/>+ Hazelcast member"]
     end
@@ -71,8 +71,10 @@ flowchart LR
     W1 & W2 -->|crawl| MR
 ```
 
-Each service (crawl, index, search) has at least one instance on each machine, so at least two
-instances on distinct physical computers (brief §2.1). More workers per machine are **process
+The cluster runs on the **laboratory PCs** (decided by the professor, 9 Dec 2026); the diagram
+shows the minimum of two, the same layout extends to every PC available. Each service (crawl, index,
+search) has at least one instance on each PC, so at least two instances on distinct physical
+computers (brief §2.1). More workers per machine are **process
 scaling** and are reported as such. Supporting infrastructure (gateway, Consul, mirror) is not an
 application worker and is listed separately (brief §2.2).
 
@@ -113,7 +115,7 @@ A **worker** is one JVM running `worker.jar`. It always contains:
 | Setting | Meaning | Example |
 |---|---|---|
 | `WORKER_ROLES` | any non-empty subset of `crawl,index,search` | `crawl,search` |
-| `NODE_ID` | physical machine name (default: host name) | `laptop-andrea` |
+| `NODE_ID` | physical machine name (default: host name) | `lab-pc-01` |
 | `WORKER_ID` | process identity (default: new UUID at each start) | `3f2c…` |
 | `DESIGN` | `A` or `B` | `B` |
 | `SERVER_PORT`, `ADVERTISE_HOST` | HTTP port and the address other machines use | `7100`, `192.168.1.10` |
@@ -131,7 +133,7 @@ the node-by-task matrix (#9) and the fault timelines (#7).
 
 | Thing | Count | Notes |
 |---|---|---|
-| Physical machines | 2 | Andrea's and Ivan's laptops (official runs). Local mode: 1 (development only). |
+| Physical machines | N ≥ 2 | laboratory PCs (official runs, chaos tests, video); N to be recorded in the report. Local mode: 1 (development only). |
 | Workers per machine | 1 (baseline) … 3 | more than one = process scaling |
 | Hazelcast members | = workers | embedded; partition backups always on another member, on another machine when possible |
 | Role threads | per role, set by #3–#5 | e.g. crawl task loops, design A sync thread |
@@ -159,10 +161,11 @@ Replicating every application service does not remove these dependencies (brief 
 | Component | Instances | If it fails | Mitigation / how it is reported |
 |---|---|---|---|
 | Gateway (nginx + Consul Template) | 1, on machine 1 | no public search API | limit test in #7; clients may call workers directly |
-| Consul server | 1 (2 machines cannot form a quorum of 3) | routing frozen at the last rendered upstream | limit test in #7 |
+| Consul server | 3 on 3 different PCs when N ≥ 3 (quorum: tolerates 1 loss); 1 if only 2 PCs | without quorum: routing frozen at the last rendered upstream | limit test in #7 |
 | Corpus mirror | 1, on machine 1 | crawling stops; search and indexing continue | declared; crawl tasks retried after recovery |
-| Hazelcast with 2 members | 2 | loss of 1 member: backups promoted, no data loss; network partition: split brain | COORDINATION.md §6 |
-| Network between the laptops | 1 link | split brain | limit test in #7 |
+| Hazelcast | 1 member per worker | loss of members up to the backup count: backups promoted, no data loss; network partition: split brain | COORDINATION.md §6 |
+| Laboratory network | 1 LAN | split brain | limit test in #7 |
 
-With two machines, concurrent loss of 2–3 nodes cannot be run (brief §5.1): losing both machines is
-losing everything. This is stated in the report instead of being tested.
+Concurrent loss of 2–3 nodes (brief §5.1) needs at least 3–4 lab PCs and a Hazelcast backup count
+of at least the number of nodes lost (`backup-count=2` for 2 losses). With only 2 PCs it cannot be
+run (losing both is losing everything) and the report states it instead of testing it.

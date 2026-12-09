@@ -37,7 +37,7 @@ once, in `~/.m2/settings.xml` (everything this project needs is on Central):
 </settings>
 ```
 
-Local mode is for development only: reported results come from the two-machine deployment
+Local mode is for development only: reported results come from the deployment on the laboratory PCs
 ([docs/NETWORK.md](docs/NETWORK.md)).
 
 ## Design documents
@@ -45,7 +45,7 @@ Local mode is for development only: reported results come from the two-machine d
 - [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) — Stage 2 → Stage 3 changes, designs A and B, diagrams, workers and roles, interfaces, remaining dependencies
 - [docs/COORDINATION.md](docs/COORDINATION.md) — tasks, leases, retries, document storage, faults
 - [docs/INDEX.md](docs/INDEX.md) — index placement, update propagation and visibility rule of each design
-- [docs/NETWORK.md](docs/NETWORK.md) — local mode, WSL/firewall set-up, two-machine network spike
+- [docs/NETWORK.md](docs/NETWORK.md) — local mode, laboratory PCs (prerequisites, ports), network spike
 - [docs/DATAMART.md](docs/DATAMART.md) — SQLite schema (Stage 2, reused by design A)
 - [docs/SEARCH_SERVICE.md](docs/SEARCH_SERVICE.md), [docs/SEARCH_BENCHMARK.md](docs/SEARCH_BENCHMARK.md) — Stage 2 search API and JMH results
 - [api/openapi.yaml](api/openapi.yaml) — Stage 2 HTTP contract, updated by #6
@@ -70,8 +70,8 @@ be overridden by an external file (`CONFIG_FILE=...`), an environment variable (
 `WORKER_ROLES`) or a JVM property (`-Dworker.roles=...`), later layers winning.
 
 ```bash
-WORKER_ROLES=crawl,search NODE_ID=laptop-andrea ADVERTISE_HOST=192.168.1.10 SERVER_PORT=7100 \
-HZ_MEMBERS=192.168.1.10,192.168.1.11 DESIGN=A java -jar worker/target/worker.jar
+WORKER_ROLES=crawl,search NODE_ID=lab-pc-01 ADVERTISE_HOST=10.0.0.11 SERVER_PORT=7100 \
+HZ_MEMBERS=10.0.0.11,10.0.0.12 DESIGN=A java -jar worker/target/worker.jar
 ```
 
 | Key | Meaning |
