@@ -194,7 +194,7 @@ verify_corpus() {
         local id="${raw_line//[[:space:]]/}"
         [[ -z "$id" || "$id" == \#* ]] && continue
         total=$((total + 1))
-        if [[ -f "$MIRROR_ROOT/cache/epub/$id/pg${id}.txt" ]]; then
+        if [[ -f "$MIRROR_ROOT/cache/epub/$id/pg${id}.txt" || -f "$MIRROR_ROOT/${id}.txt" ]]; then
             present=$((present + 1))
         else
             missing=$((missing + 1))
@@ -210,7 +210,8 @@ usage() {
 Usage: scripts/mirror.sh <start|stop|status|reset-logs|seed-golden [dir]|verify-corpus [tier|manifest]>
 
 Environment variables:
-  MIRROR_ROOT         Root directory containing cache/epub/<id>/pg<id>.txt (default: ~/bench/stage_1/infra/mirror)
+  MIRROR_ROOT         Root directory with cache/epub/<id>/pg<id>.txt (Gutenberg layout) or <id>.txt
+                      (flat Stage 1 mirror) (default: ~/bench/stage_1/infra/mirror)
   MIRROR_BIND         Address nginx binds to (default: 0.0.0.0)
   MIRROR_PORT         Port nginx listens on (default: 8081)
   MIRROR_RUNTIME_DIR  Runtime folder for pid, temp dirs and logs/access.jsonl (default: ~/s3-mirror)

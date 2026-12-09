@@ -37,12 +37,13 @@ http {
             return 200 '{"status":"UP","service":"corpus-mirror"}\n';
         }
 
-        location ~ ^/cache/epub/[0-9]+/pg[0-9]+\.txt$ {
+        # Gutenberg layout (cache/epub/<id>/pg<id>.txt) or the flat Stage 1 mirror (<id>.txt).
+        location ~ ^/cache/epub/(?<book>[0-9]+)/pg[0-9]+\.txt$ {
             if ($request_method !~ ^(GET|HEAD)$) {
                 return 405;
             }
             root "__MIRROR_ROOT__";
-            try_files $uri =404;
+            try_files $uri /$book.txt =404;
         }
 
         location / {
