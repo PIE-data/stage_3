@@ -9,7 +9,8 @@
 #           URL (public search base: <URL>/search is called; behind the gateway use .../api).
 # Optional: REPS (3), CONCURRENCY ("1 8 32"), WARMUP (10), DURATION (60), RAMP_STEPS (1,2,4,8,16,32,64),
 #           STEP_DURATION (30), EXPECTED (results/bench/expected-tier1000.tsv), QUERIES (bench/queries-tier1000.txt),
-#           PROBES (file from 'probes'), ADMIN + BACKENDS or ADMIN + CONSUL: freshness runs only if PROBES is set.
+#           ADMIN (a worker url: completes tier 1000 and waits for the index before measuring),
+#           PROBES (file from 'probes') + BACKENDS or CONSUL: freshness, first, on a cluster loaded with 900 books.
 # Results: results/bench/<CONFIG>/<DESIGN>/... (one folder per run, runs.csv = run id → folder),
 #          results/bench/<CONFIG>/<DESIGN>/aggregate.csv (mean and sd over the repetitions).
 set -euo pipefail
@@ -46,7 +47,30 @@ mkdir -p "$OUT"
   java -version 2>&1 | head -1
 } > "$OUT/client-host.txt"
 
-# 1. Query equivalence before speed: stop if this deployment does not answer like the reference.
+# 1. Freshness first: the probe books must not be in the index yet, so the cluster is loaded
+#    with the first 900 books of tier 1000 only (POST /admin/jobs?manifest=1000&count=900).
+#    Each probe book becomes indexed by the measurement, so it runs once per deployment.
+if [ -n "$PROBES" ]; then
+  : "${ADMIN:?set ADMIN, a worker url with /admin routes}"
+  if [ -n "${CONSUL:-}" ]; then where=(--consul "$CONSUL"); else where=(--backends "${BACKENDS:?set BACKENDS or CONSUL}"); fi
+  bench freshness --admin "$ADMIN" "${where[@]}" --probes "$PROBES" --out "$OUT/freshness" --label "$DESIGN-$CONFIG-freshness"
+fi
+
+# 2. Complete tier 1000 (idempotent: books with a crawl task are skipped) and wait until every
+#    crawl and index task is DONE or FAILED, so all designs are measured on the same index state.
+if [ -n "${ADMIN:-}" ]; then
+  curl -fsS -X POST "$ADMIN/admin/jobs?manifest=1000" >/dev/null
+  echo "waiting for crawl and index tasks to finish..."
+  until curl -fsS "$ADMIN/admin/tasks/summary" | python3 -c '
+import json, sys
+t = json.load(sys.stdin)["tasks"]
+busy = sum(n for states in t.values() for s, n in states.items() if s in ("PENDING", "CLAIMED"))
+failed = sum(states.get("FAILED", 0) for states in t.values())
+print(f"  open tasks: {busy}, failed: {failed}", file=sys.stderr)
+sys.exit(0 if busy == 0 else 1)'; do sleep 10; done
+fi
+
+# 3. Query equivalence before speed: stop if this deployment does not answer like the reference.
 bench verify --url "$URL" --expected "$EXPECTED" --out "$OUT/verify" --label "$DESIGN-$CONFIG-verify"
 different=$(grep -o '"different": [0-9]*' "$OUT/verify/summary.json" | grep -o '[0-9]*$')
 if [ "$different" != "0" ]; then
@@ -55,22 +79,15 @@ if [ "$different" != "0" ]; then
 fi
 
 for r in $(seq "$REPS"); do
-  # 2. Fixed concurrency levels, answers checked during the load.
+  # 4. Fixed concurrency levels, answers checked during the load.
   for c in $CONCURRENCY; do
     bench search --url "$URL" --queries "$QUERIES" --expected "$EXPECTED" --concurrency "$c" \
       --warmup "$WARMUP" --duration "$DURATION" --out "$OUT/search-c$c-r$r" --label "$DESIGN-$CONFIG-search-c$c"
   done
-  # 3. Ramp to saturation.
+  # 5. Ramp to saturation.
   bench ramp --url "$URL" --queries "$QUERIES" --expected "$EXPECTED" --steps "$RAMP_STEPS" \
     --step-duration "$STEP_DURATION" --out "$OUT/ramp-r$r" --label "$DESIGN-$CONFIG-ramp"
 done
-
-# 4. Freshness: each probe book is new for the cluster, so it can be measured once per deployment.
-if [ -n "$PROBES" ]; then
-  : "${ADMIN:?set ADMIN, a worker url with /admin routes}"
-  if [ -n "${CONSUL:-}" ]; then where=(--consul "$CONSUL" --service "${SERVICE:-search}"); else where=(--backends "${BACKENDS:?set BACKENDS or CONSUL}"); fi
-  bench freshness --admin "$ADMIN" "${where[@]}" --probes "$PROBES" --out "$OUT/freshness" --label "$DESIGN-$CONFIG-freshness"
-fi
 
 bench aggregate --runs "$OUT" --out "$OUT/aggregate.csv"
 echo "results in $OUT (runs.csv maps run ids to folders)"

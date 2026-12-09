@@ -13,7 +13,7 @@ import java.util.Map;
  *               [--timeout 30] [--expected FILE]
  *   ramp        --url URL --queries FILE [--steps 1,2,4,8,16,32,64] [--warmup 5] [--step-duration 30]
  *               [--max-error-rate 0.01] [--max-p95-ms 1000] [--min-gain 0.05] [--timeout 10] [--expected FILE]
- *   freshness   --admin URL (--backends URL,URL | --consul URL [--service search]) --probes FILE
+ *   freshness   --admin URL (--backends URL,URL | --consul URL [--service pie-worker] [--tag search]) --probes FILE
  *               [--n all] [--poll-ms 50] [--timeout 300]
  *   verify      --url URL --expected FILE [--limit 10]
  *   capture     --url URL --queries FILE --out FILE [--limit 10]

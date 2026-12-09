@@ -30,8 +30,9 @@ import java.util.regex.Pattern;
  * {@code probes}), so the answer is small and the check does not depend on ranking. Books are
  * measured one after the other; run {@code search} at the same time to measure freshness under load.
  *
- * <p>Backends: {@code --backends URL,URL,...} or {@code --consul URL --service NAME} (passing
- * instances, read again before every book).
+ * <p>Backends: {@code --backends URL,URL,...} or {@code --consul URL} (passing instances of
+ * service {@code --service}, default {@code pie-worker}, with tag {@code --tag}, default
+ * {@code search}, as registered by the workers (#6); read again before every book).
  */
 final class Freshness {
 
@@ -46,7 +47,8 @@ final class Freshness {
         String admin = SearchLoad.trimSlash(args.get("admin"));
         String backendList = args.get("backends", null);
         String consul = args.get("consul", null);
-        String service = args.get("service", "search");
+        String service = args.get("service", "pie-worker");
+        String serviceTag = args.get("tag", "search");
         List<Probe> probes = readProbes(args.getPath("probes"));
         int n = args.getInt("n", probes.size());
         int pollMs = args.getInt("poll-ms", 50);
@@ -72,7 +74,7 @@ final class Freshness {
         int timedOut = 0;
         int backendsMax = 0;
         for (Probe p : probes.subList(0, Math.min(n, probes.size()))) {
-            List<String> backends = backendList != null ? split(backendList) : fromConsul(http, consul, service);
+            List<String> backends = backendList != null ? split(backendList) : fromConsul(http, consul, service, serviceTag);
             if (backends.isEmpty()) {
                 throw new IllegalStateException("no ready search backend");
             }
@@ -172,10 +174,11 @@ final class Freshness {
         return c == null ? -1 : c.getAsInt();
     }
 
-    /** {@code GET /v1/health/service/<name>?passing}: http://address:port of every passing instance. */
-    static List<String> fromConsul(Http http, String consul, String service) {
+    /** {@code GET /v1/health/service/<name>?passing&tag=<tag>}: http://address:port of every passing instance. */
+    static List<String> fromConsul(Http http, String consul, String service, String tag) {
         Http.Reply r = http.get(URI.create(SearchLoad.trimSlash(consul) + "/v1/health/service/"
-                + URLEncoder.encode(service, StandardCharsets.UTF_8) + "?passing"), null);
+                + URLEncoder.encode(service, StandardCharsets.UTF_8) + "?passing&tag="
+                + URLEncoder.encode(tag, StandardCharsets.UTF_8)), null);
         if (!r.ok()) {
             throw new IllegalStateException("consul answered " + r.status());
         }
