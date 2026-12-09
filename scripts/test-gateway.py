@@ -115,8 +115,9 @@ def main():
         reservation.bind(("127.0.0.1", 0))
         port = reservation.getsockname()[1]
 
-    def request(path, method="GET"):
-        req = Request(f"http://127.0.0.1:{port}" + path, method=method)
+    def request(path, method="GET", request_id=None):
+        req = Request(f"http://127.0.0.1:{port}" + path, method=method,
+                      headers={"X-Request-ID": request_id} if request_id else {})
         try:
             response = HTTP.open(req, timeout=3)
         except HTTPError as error:
@@ -165,6 +166,14 @@ def main():
                 assert payload["request_id"] == headers["X-Request-ID"]
                 assert headers["X-Served-By"].startswith("test/")
 
+            supplied_id = "benchmark-42"
+            status, headers, body = request("/api/search?q=sea", request_id=supplied_id)
+            assert status == 200 and headers["X-Request-ID"] == supplied_id
+            assert json.loads(body)["request_id"] == supplied_id
+            status, headers, body = request("/documents/sea+ship", request_id=supplied_id)
+            assert status == 200 and headers["X-Request-ID"] == supplied_id
+            assert json.loads(body)["request_id"] == supplied_id
+
             for path in ("/health/live", "/health/ready", "/status", "/admin/jobs",
                          "/internal/index/export", "/search", "/api/search/extra"):
                 assert request(path)[0] == 404, path
@@ -190,6 +199,7 @@ def main():
             assert any(event["backends"] == [] for event in events)
             records = [json.loads(line) for line in (runtime / "logs/access.jsonl").read_text().splitlines()]
             assert any(record["served_by"] == f"test/{second.server_port}" for record in records)
+            assert sum(record["request_id"] == supplied_id for record in records) >= 2
             print("PASS: public routes, encoding, filters, identities, private routes, methods, "
                   "role/design/health filtering, reload, empty pool and recovery")
         except Exception:

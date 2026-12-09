@@ -227,7 +227,7 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--design", choices=("A", "B"), required=True)
     parser.add_argument("--node-id", required=True)
-    parser.add_argument("--scope", choices=("local", "two-machine"), default="local")
+    parser.add_argument("--scope", choices=("local", "cluster"), default="local")
     parser.add_argument("--run-id", help="Use the same experiment ID on both machines")
     parser.add_argument("--duration", type=float, default=0, help="Seconds; zero runs until Ctrl+C")
     parser.add_argument("--interval", type=float, default=1)
@@ -236,7 +236,7 @@ def main():
                         help="none is an explicitly incomplete development check")
     parser.add_argument("--pid", action="append", default=[], metavar="NAME=PID",
                         help="Also monitor a mirror or another support process and its descendants")
-    parser.add_argument("--gateway-root", type=Path, default=user_home() / "s3-gateway")
+    parser.add_argument("--gateway-root", type=Path, default=user_home() / "s3-cluster")
     parser.add_argument("--output", type=Path, help="New output directory; existing paths are rejected")
     args = parser.parse_args()
     if sys.platform != "linux":
@@ -246,8 +246,8 @@ def main():
     run_id = args.run_id or datetime.now(timezone.utc).strftime("%Y%m%dT%H%M%S.%fZ")
     if not all(re.fullmatch(r"[A-Za-z0-9][A-Za-z0-9_.-]*", value) for value in (run_id, args.node_id)):
         parser.error("run-id and node-id may contain letters, digits, dot, underscore and dash")
-    if args.scope == "two-machine" and not args.run_id:
-        parser.error("two-machine mode requires a shared --run-id")
+    if args.scope == "cluster" and not args.run_id:
+        parser.error("cluster mode requires a shared --run-id")
     interfaces = sorted(network_stat((PROC / "net/dev").read_text()))
     if args.interfaces:
         requested = args.interfaces.split(",")

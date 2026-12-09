@@ -16,5 +16,7 @@ Both `lo` and `eth0` had 58 interface rows. Worker and nginx network rows have
 nonzero reported sent bytes. Nearly all per-process receive values were zero;
 NetHogs also left traffic unattributed. Thus this run establishes that the
 collector and TCP/UDP capture worked, but does **not** validate precise
-per-process RX attribution or provide official two-machine resource results.
-The comparison in #8 requires new measurements for both designs on both PCs.
+per-process RX attribution or provide official lab-PC resource results.
+`nethogs.log` is retained solely as evidence of this functional monitor check;
+its local measurements must not be used in the report. The comparison in #8
+requires new measurements for both designs on the lab PCs.

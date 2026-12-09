@@ -6,10 +6,14 @@ pid nginx.pid;
 error_log logs/error.log info;
 events { worker_connections 1024; }
 http {
+    map $http_x_request_id $req_id {
+        default $http_x_request_id;
+        "" $request_id;
+    }
     client_body_temp_path client_temp;
     proxy_temp_path proxy_temp;
     log_format requests escape=json
-        '{"time":"$time_iso8601","epoch_s":$msec,"request_id":"$request_id","request":"$request",'
+        '{"time":"$time_iso8601","epoch_s":$msec,"request_id":"$req_id","request":"$request",'
         '"status":$status,"upstream":"$upstream_addr","served_by":"$upstream_http_x_served_by",'
         '"request_seconds":$request_time,"upstream_seconds":"$upstream_response_time"}';
     access_log logs/access.jsonl requests;
@@ -36,9 +40,9 @@ http {
         proxy_set_header Host $host;
         proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;
         proxy_set_header X-Forwarded-Proto $scheme;
-        proxy_set_header X-Request-ID $request_id;
+        proxy_set_header X-Request-ID $req_id;
         proxy_hide_header X-Request-ID;
-        add_header X-Request-ID $request_id always;
+        add_header X-Request-ID $req_id always;
 
         location = /api/search {
             if ($request_method != GET) { return 405; }

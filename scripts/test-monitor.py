@@ -80,6 +80,8 @@ class ResourceTest(unittest.TestCase):
         for argv, expected in cases:
             with self.subTest(argv=argv):
                 self.assertEqual(monitor.classify(123, {"argv": argv}, gateway), expected)
+        deployed = ["nginx: master process nginx -p /home/test/s3-cluster/cluster-b-lab-pc-01/gateway/run/"]
+        self.assertEqual(monitor.classify(123, {"argv": deployed}, Path("/home/test/s3-cluster")), "nginx")
 
     def test_capture_stream_and_shutdown(self):
         script = "import time;print('Refreshing:\\nunknown TCP/0/0\\t10\\t20',flush=True);time.sleep(.05);print('Refreshing:\\nunknown TCP/0/0\\t30\\t50',flush=True)"

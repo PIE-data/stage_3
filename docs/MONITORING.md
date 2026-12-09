@@ -28,10 +28,10 @@ interfaces, including loopback. `--interfaces lo,eth0` selects explicit interfac
 present in `/proc/net/dev`. `--interval 2` changes the sample period. NetHogs uses
 integer seconds (the ceiling of that period, minimum one second).
 
-The same command works on both physical machines with `--scope two-machine`, a
-shared `--run-id`, and a distinct `--node-id` on each machine. Use the same design,
+The same command works on all laboratory PCs with `--scope cluster`, a
+shared `--run-id`, and a distinct `--node-id` on each PC. Use the same design,
 interval, interface policy and collector version in compared experiments. Start
-both collectors before starting the workload. UTC is recorded for correlation;
+all collectors before starting the workload. UTC is recorded for correlation;
 rates use local monotonic elapsed time. Synchronize clocks before cross-node runs.
 
 For a development check without capture privileges, explicitly use
@@ -46,8 +46,8 @@ The collector discovers processes again on every sample:
 - this repository's `worker/target/worker.jar` JVMs;
 - Consul agents on this Linux host;
 - Consul Template rendering this repository's gateway template;
-- the gateway supervisor and nginx instances below `~/s3-gateway/`, including
-  children created by reloads (`--gateway-root` overrides that location);
+- the gateway supervisor and nginx instances below `~/s3-cluster/`, including
+  children created by reloads (`--gateway-root` selects another location);
 - the monitor itself and its NetHogs child, to expose measurement overhead.
 
 Use repeatable `--pid mirror=1234` arguments to include an additional process
@@ -81,7 +81,7 @@ payloads, process environments or full process command lines are recorded.
 
 Under WSL, node CPU/memory describe the **Linux VM**, not all Windows processes or
 the physical machine's total memory. Record the WSL allocation and physical
-hardware separately when describing the two-machine environment. Network counters
+hardware separately when describing an environment using WSL. Network counters
 are also the Linux interfaces, not an independent Windows host measurement.
 
 RSS includes shared resident pages; summing process RSS can overcount shared

@@ -10,7 +10,7 @@ python3 scripts/gateway.py --design B
 ```
 
 The foreground supervisor starts Consul Template and nginx. Ctrl+C stops both processes.
-nginx listens on `127.0.0.1:8080`. Use `--bind 0.0.0.0` for the two-machine gateway and
+nginx listens on `127.0.0.1:8080`. Use `--bind 0.0.0.0` for the lab gateway and
 `--consul http://HOST:8500` for its Consul agent. Choose `--design A` for design A.
 The selected design must have its Search role implemented and ready.
 
@@ -53,8 +53,9 @@ Malformed aliases return 400. Routes outside the public search API return 404,
 including `/health/*`, `/status`, `/admin/*`, `/internal/*` and direct `/search`.
 The public contract is `api/gateway.yaml`.
 
-nginx generates `X-Request-ID`, sends it to the worker and returns it once to the
-client. The worker supplies `X-Served-By` in the form `node_id/worker_id`.
+nginx preserves a client's `X-Request-ID` or generates one when absent, sends
+it to the worker and returns it once to the client. The access log records the
+same value. The worker supplies `X-Served-By` in the form `node_id/worker_id`.
 An HTTP error generated before reaching a worker has no backend identity.
 
 ## Evidence
@@ -86,7 +87,7 @@ method handling, role/design/readiness filtering and configuration reloads. It a
 checks empty-pool HTTP 503 and restored service after a backend returns.
 The test owns and stops its processes and uses a temporary runtime directory.
 
-The two-machine A/B traces, real workload and fault tests must also be recorded
+The lab-PC A/B traces, real workload and fault tests must also be recorded
 for issues #6 and #7.
 
 ## Local discovery trace
@@ -126,5 +127,5 @@ for the entire run, plus `cleanup_verified`. A failed cleanup makes the command
 fail; `events.jsonl` must end with `trace_passed` for a successful trace.
 
 This trace exercises design B locally with the existing index state. Record
-request errors as observed. The two-machine experiments, design A trace and
+request errors as observed. The lab-PC experiments, design A trace and
 integrity validation use the complete deployed designs and workload.

@@ -1,16 +1,15 @@
 # Deployment lifecycle for issue #6
 
-`scripts/deploy.py` uses the existing `scripts/run-local.sh`, `stop-local.sh`
-and `status-local.sh` worker lifecycle with a generated configuration. Both
-designs use the same commands and the same Java artifact. The difference is
-`--design A` or `--design B` and the role configuration under `deploy/design-a/`
-or `deploy/design-b/`. Every machine has crawl, index and search by default;
-the role lists may be divided among more workers without editing Java.
+`scripts/deploy.py` uses the existing worker lifecycle scripts. Designs A and B
+share one launcher and differ by `--design` and `deploy/design-*/roles.json`.
+The default role set gives each node crawl, index and search; add a node-name
+key to either roles file to override the default worker list for that node.
 
 ## Local development
 
-Build `worker/target/worker.jar`. Stop any manually started Consul, gateway and
-workers using ports 8500, 8080 and 7101/7111/7121. From the repository root:
+Build `worker/target/worker.jar` with `mvn -q package -DskipTests`. Stop any
+manually started process on ports 8500, 8080, 7101, 7111 or 7121. From the
+repository root:
 
 ```bash
 python3 scripts/test-deploy.py
@@ -20,60 +19,98 @@ python3 scripts/deploy.py status --mode local --design B
 python3 scripts/deploy.py stop --mode local --design B
 ```
 
-`plan` is read-only and shows the worker configuration. `start` launches one
-Consul development agent, three configured workers, Consul Template and nginx.
-It checks port availability before touching services; worker readiness and
-gateway startup are checked before reporting success. `stop` signals the
-gateway supervisor first, then workers and the agent. Runtime data and logs
-stay under `~/s3-cluster/local-b-andrea/`. Use `--design A` for the other design;
-do not run A and B simultaneously on the same ports. Design A's indexing and
-search are only functional when issue #4 has been integrated.
+This mode starts one development Consul agent, three workers and the gateway on
+loopback. Runtime data and logs are under `~/s3-cluster/local-b-andrea/` for
+compatibility with the existing local scripts. Use `--design A` after stopping B.
 
-## Two machines
+## Lab PCs
 
-Each PC needs Ubuntu/WSL with working LAN connectivity, Java 17+, the same repo
-commit, Consul on both, and nginx/Consul Template on Andrea's PC. Verify that
-WSL can bind and accept traffic on the PC's LAN IPv4 address before running.
-Create an untracked JSON file on each computer with the **actual** addresses:
+Run the launcher with Python 3 on Linux on each laboratory PC: process identity
+uses `/proc`, so native Windows PowerShell cannot run it. WSL2 is possible if
+the lab PC has working LAN routing; check `docs/NETWORK.md` §2. All PCs need the
+same repository commit, Java 17+, curl, Consul and the built worker JAR. The
+gateway PC also needs nginx and Consul Template. Installation as administrator
+is not required: unpack executable binaries into
+`~/.local/share/pie-stage3/bin/` and add that directory (and the JDK `bin`
+directory, if necessary) to `PATH` in the shell that runs these commands. The
+launcher searches that home directory for Consul; the gateway does the same
+for nginx and Consul Template. Build the JAR on a machine with Maven and copy
+it with the repository to every PC if Maven is unavailable in the lab. Confirm
+binaries run and that required shared libraries are present before the session.
+Consult `docs/NETWORK.md` §2 for LAN reachability, clocks and ports. No service
+binds to a privileged port.
+Consul agents require TCP 8300 on server PCs, TCP/UDP 8301 between all PCs and
+TCP 8500 for remote observers; worker HTTP uses TCP 7101 (and 7111, etc., when
+roles configure more than one worker per PC). Hazelcast uses TCP 5701-5720.
+
+Create **the same** untracked JSON file on each PC; use the actual LAN IPv4
+addresses and keep the same key order. The first three keys become Consul
+servers when N >= 3, and the first key is the default gateway PC. For N=1 or
+N=2, only the first PC runs a Consul server.
 
 ```json
-{"andrea":"192.168.10.11","ivan":"192.168.10.12"}
+{
+  "lab-pc-01": "10.20.30.11",
+  "lab-pc-02": "10.20.30.12",
+  "lab-pc-03": "10.20.30.13",
+  "lab-pc-04": "10.20.30.14"
+}
 ```
 
-The addresses above are an example, not values to copy into a live deployment.
-Supply the real path to the same content on both PCs. The script refuses
-missing, duplicate, public, loopback and link-local addresses. Do not commit
-private deployment-specific host files or modify the source to change hosts.
+Save as `$HOME/hosts.json` on each PC. The addresses above are examples. The
+launcher rejects duplicate, loopback and non-private addresses. Do not commit
+site-specific addresses. Choose another gateway with `--gateway-node` on
+**every** command if needed; it must be one of the JSON keys.
+
+Use the **same** `--heap 2g` (or another measured value) for A and B in all
+`start` commands. It sets the maximum heap **per worker**; the cluster default
+is 2g and the local default is 512m. The generated `worker.env` and
+`deployment.json` record the selected heap and topology for later experiments.
+Check RAM capacity against the number of workers on each PC before choosing it.
+
+On **each** PC, substitute its JSON key for `lab-pc-01` below. Start the first
+server, then the second and third server (for N >= 3), then any remaining client
+PCs. `start` launches the local Consul agent and workers; it does not wait for a
+Consul leader in cluster mode because the first two servers need the third to
+form quorum. It does not launch the gateway yet.
 
 ```bash
-python3 scripts/deploy.py plan --mode two-machine --design B --node andrea --hosts "$HOME/hosts.json"
-python3 scripts/deploy.py start --mode two-machine --design B --node andrea --hosts "$HOME/hosts.json"
-python3 scripts/deploy.py start --mode two-machine --design B --node ivan --hosts "$HOME/hosts.json"
-scripts/check-cluster.sh ANDREA_IPV4:7101 IVAN_IPV4:7201
+python3 scripts/deploy.py plan --mode cluster --design B --node lab-pc-01 --hosts "$HOME/hosts.json" --heap 2g
+python3 scripts/deploy.py start --mode cluster --design B --node lab-pc-01 --hosts "$HOME/hosts.json" --heap 2g
+python3 scripts/deploy.py status --mode cluster --design B --node lab-pc-01 --hosts "$HOME/hosts.json"
 ```
 
-Run the relevant `start` command on its named PC. Andrea runs a single-server
-Consul agent and the public gateway; Ivan joins with a Consul client agent.
-The client listens on its own localhost:8500 for worker registration. The two
-workers bind their HTTP API to all interfaces, advertise their own LAN IPv4,
-and use both addresses for Hazelcast discovery. Their ports are 7101 and 7201;
-Hazelcast uses 5701 and up to 20 ports if more workers are configured. The
-gateway listens on Andrea's port 8080. The cluster name is design-specific.
-Support services live on Andrea's PC; loss of that machine also loses the
-single gateway and Consul server, as documented in `docs/ARCHITECTURE.md`.
+After all servers have started, verify a nonempty leader using
+`curl -fsS http://127.0.0.1:8500/v1/status/leader` on the gateway PC. Verify
+readiness and membership for **all** PCs using `scripts/check-cluster.sh` with
+one `IPv4:7101` argument per node. For the example:
 
-Run `status --mode two-machine --design B --node andrea` and the corresponding
-Ivan command on their respective PCs. Shutdown order: `stop` on Ivan, then
-`stop` on Andrea, with the same mode/design/node and no hosts file needed.
-The worker scripts leave their logs and local data under
-`~/s3-cluster/two-machine-b-<node>/`. Run design A with `--design A` after
-stopping B. The corpus mirror belongs to issue #3 and must be started by its
-owner's deployment instructions; before that merge, crawl can remain a
-placeholder. This launcher does not claim that two-machine tests have passed.
+```bash
+scripts/check-cluster.sh 10.20.30.11:7101 10.20.30.12:7101 10.20.30.13:7101 10.20.30.14:7101
+python3 scripts/deploy.py gateway-start --mode cluster --design B --node lab-pc-01 --hosts "$HOME/hosts.json"
+curl -i 'http://127.0.0.1:8080/api/search?q=sea'
+```
 
-Workers start without waiting for readiness on a single physical machine.
-Check both machines after they have joined, with `scripts/check-cluster.sh` and
-passing Consul health checks. If startup fails, the script stops its own
-processes and retains logs. Ports already in use are rejected before startup.
-The generated shell configuration is under each runtime directory; the shared
-host file is the only machine-specific input.
+Run `gateway-start` on the selected gateway PC (use `--gateway-node` if it is
+not the first key). It refuses to start without a live local Consul agent and a
+leader; failure leaves the agent and workers running for diagnosis. On the
+other PCs, `status` will show `gateway stopped` as expected. All PCs use
+worker ports starting at 7101 and Hazelcast ports starting at 5701; `HZ_MEMBERS`
+contains every address. Each Consul agent listens on port 8500 on the lab LAN,
+so remote benchmark and chaos tools can query passing services. Restrict its
+inbound access to trusted lab PCs. The public gateway listens on port 8080 on
+the selected PC. That one gateway is a single point of failure: loss of its
+host interrupts public search even if the remaining workers serve requests.
+Do not treat a gateway-host outage as a tolerated worker fault in #7.
+
+To stop, run this on every PC with its own node key (prefer gateway and client
+PCs first, server PCs last):
+
+```bash
+python3 scripts/deploy.py stop --mode cluster --design B --node lab-pc-01 --hosts "$HOME/hosts.json"
+```
+
+Logs and data remain under `~/s3-cluster/cluster-b-<node>/`. Use `--design A`
+after stopping B. Issue #3 supplies the corpus mirror. Real lab deployment,
+readiness, failure recovery and results must be verified on the lab PCs before
+claiming the cluster acceptance criteria are met.

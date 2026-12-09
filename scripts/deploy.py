@@ -6,6 +6,7 @@ import ipaddress
 import json
 import os
 from pathlib import Path
+import re
 import shlex
 import signal
 import socket
@@ -27,22 +28,29 @@ def addresses(mode, hosts_file):
     if mode == "local":
         return {"andrea": "127.0.0.1"}
     if hosts_file is None:
-        raise ValueError("Two-machine deployment requires --hosts with both LAN addresses")
+        raise ValueError("Cluster deployment requires --hosts with the lab PC addresses")
     value = json.loads(hosts_file.read_text())
-    if set(value) != {"andrea", "ivan"}:
-        raise ValueError("--hosts must contain exactly andrea and ivan")
+    if not isinstance(value, dict) or not value:
+        raise ValueError("--hosts must map at least one node name to an IPv4 address")
+    if any(not isinstance(node, str) or not re.fullmatch(r"[a-zA-Z0-9][a-zA-Z0-9-]*", node)
+           for node in value):
+        raise ValueError("Node names must contain only letters, digits and hyphens")
     for host in value.values():
+        if not isinstance(host, str):
+            raise ValueError("Each host must be an IPv4 address string")
         address = ipaddress.IPv4Address(host)
         if not address.is_private or address.is_loopback or address.is_link_local:
-            raise ValueError("Two-machine hosts must have reachable private IPv4 addresses")
-    if len(set(value.values())) != 2:
-        raise ValueError("Physical machines must have distinct addresses")
+            raise ValueError("Cluster hosts must have reachable private IPv4 addresses")
+    if len(set(value.values())) != len(value):
+        raise ValueError("Cluster machines must have distinct addresses")
     return value
 
 
 def roles(design, node):
     config = json.loads((ROOT / f"deploy/design-{design.lower()}/roles.json").read_text())
-    values = config[node]
+    values = config.get(node, config.get("default"))
+    if not isinstance(values, list) or not all(isinstance(item, str) for item in values):
+        raise ValueError(f"Invalid worker roles for {node}")
     groups = [item.split(",") for item in values]
     required = {"crawl", "index", "search"}
     if not values or any(not group or len(set(group)) != len(group) or not set(group) <= required for group in groups) or set().union(*map(set, groups)) != required:
@@ -50,12 +58,13 @@ def roles(design, node):
     return values
 
 
-def worker_config(mode, design, node, hosts, runtime):
+def worker_config(mode, design, node, hosts, runtime, heap=None):
     local = mode == "local"
     host = hosts[node]
+    heap = heap or ("512m" if local else "2g")
     values = {
-        "RUN_DIR": str(runtime / "workers"), "JAVA_BIN": "java", "JAVA_HEAP_MAX": "512m",
-        "DESIGN": design, "HTTP_BASE_PORT": 7101 if local or node == "andrea" else 7201,
+        "RUN_DIR": str(runtime / "workers"), "JAVA_BIN": "java", "JAVA_HEAP_MAX": heap,
+        "DESIGN": design, "HTTP_BASE_PORT": 7101,
         "PORT_STEP": 10, "HZ_CLUSTER_NAME": f"pie-stage3-{design.lower()}",
         "HZ_PORT": 5701, "HZ_PORT_COUNT": 20, "NODE_ID": node if not local else "local",
         "STARTUP_TIMEOUT_SECONDS": 180, "STOP_TIMEOUT_SECONDS": 30,
@@ -114,13 +123,40 @@ def wait_consul(record):
     deadline = time.monotonic() + 25
     while time.monotonic() < deadline and owned_process(record):
         try:
-            with HTTP.open("http://127.0.0.1:8500/v1/status/leader", timeout=1) as response:
+            with HTTP.open("http://127.0.0.1:8500/v1/agent/self", timeout=1) as response:
                 if response.status == 200:
                     return
         except (URLError, TimeoutError, OSError):
             pass
         time.sleep(0.25)
     raise RuntimeError("Consul agent did not start; inspect consul.log")
+
+
+def wait_consul_leader():
+    deadline = time.monotonic() + 30
+    while time.monotonic() < deadline:
+        try:
+            with HTTP.open("http://127.0.0.1:8500/v1/status/leader", timeout=1) as response:
+                if json.load(response):
+                    return
+        except (URLError, TimeoutError, OSError, ValueError):
+            pass
+        time.sleep(0.25)
+    raise RuntimeError("Consul has no leader; start all server nodes before the gateway")
+
+
+def consul_command(mode, node, hosts, data_dir, executable):
+    if mode == "local":
+        return [executable, "agent", "-dev", "-node=s3-local", "-bind=127.0.0.1", "-client=127.0.0.1"]
+    nodes = list(hosts)
+    count = 3 if len(nodes) >= 3 else 1
+    command = [executable, "agent", "-node=s3-" + node, "-bind=" + hosts[node],
+               "-advertise=" + hosts[node], "-client=0.0.0.0", "-data-dir=" + str(data_dir)]
+    if node in nodes[:count]:
+        command.extend(["-server", f"-bootstrap-expect={count}"])
+    if node != nodes[0]:
+        command.append("-retry-join=" + hosts[nodes[0]])
+    return command
 
 
 def wait_gateway(record):
@@ -149,13 +185,19 @@ def require_free_ports(ports):
 
 
 def run(args):
+    heap = getattr(args, "heap", None) or ("512m" if args.mode == "local" else "2g")
+    if not re.fullmatch(r"[1-9][0-9]*[mMgG]", heap):
+        raise ValueError("--heap must be a positive number with m or g suffix, e.g. 2g")
     hosts = addresses(args.mode, args.hosts)
     node = "andrea" if args.mode == "local" else args.node
     if node not in hosts:
-        raise ValueError("Node must be andrea or ivan for the selected mode")
+        raise ValueError("--node must be a key in --hosts")
+    gateway_node = "andrea" if args.mode == "local" else (args.gateway_node or next(iter(hosts)))
+    if gateway_node not in hosts:
+        raise ValueError("--gateway-node must be a key in --hosts")
     runtime = Path.home() / "s3-cluster" / f"{args.mode}-{args.design.lower()}-{node}"
     if args.action == "plan":
-        print(worker_config(args.mode, args.design, node, hosts, runtime))
+        print(worker_config(args.mode, args.design, node, hosts, runtime, heap))
         return
     if args.action == "status":
         for component in ("consul", "gateway"):
@@ -172,37 +214,43 @@ def run(args):
             subprocess.run(["bash", str(ROOT / "scripts/stop-local.sh"), str(config)], check=True)
         stop_process(runtime / "consul.pid.json")
         return
+    gateway_pid = runtime / "gateway.pid.json"
+    if args.action == "gateway-start":
+        if node != gateway_node:
+            raise ValueError("gateway-start must run on --gateway-node")
+        agent_pid = runtime / "consul.pid.json"
+        if not agent_pid.exists() or not owned_process(json.loads(agent_pid.read_text())):
+            raise RuntimeError("Start this node's Consul agent before the gateway")
+        if gateway_pid.exists():
+            raise RuntimeError("Gateway already recorded; stop it first")
+        wait_consul_leader()
+        require_free_ports([8080])
+        start_gateway(args, runtime, gateway_pid)
+        print(f"Gateway started on {node}")
+        return
     if runtime.exists() and any((runtime / f"{item}.pid.json").exists() for item in ("consul", "gateway")):
         raise RuntimeError("Deployment already recorded; stop it first")
-    base = 7101 if args.mode == "local" or node == "andrea" else 7201
+    base = 7101
     count = 3 if args.mode == "local" else len(roles(args.design, node))
-    require_free_ports([8500, *(base + 10 * index for index in range(count)), *([8080] if node == "andrea" else [])])
+    require_free_ports([8500, *(base + 10 * index for index in range(count)), *([8080] if args.mode == "local" else [])])
     runtime.mkdir(parents=True, exist_ok=True)
     config = runtime / "worker.env"
-    config.write_text(worker_config(args.mode, args.design, node, hosts, runtime))
+    config.write_text(worker_config(args.mode, args.design, node, hosts, runtime, heap))
+    (runtime / "deployment.json").write_text(json.dumps({
+        "mode": args.mode, "design": args.design, "node": node,
+        "gateway_node": gateway_node, "hosts": hosts, "java_heap_max": heap,
+        "started_utc": datetime.now(timezone.utc).isoformat(),
+    }, indent=2) + "\n")
     consul = gateway.executable("consul")
     consul_data = runtime / "consul-data"
     consul_data.mkdir(exist_ok=True)
-    if args.mode == "local":
-        command = [consul, "agent", "-dev", "-node=s3-local", "-bind=127.0.0.1", "-client=127.0.0.1"]
-    elif node == "andrea":
-        command = [consul, "agent", "-server", "-bootstrap-expect=1", "-node=s3-andrea",
-                   "-bind=" + hosts[node], "-advertise=" + hosts[node], "-client=127.0.0.1",
-                   "-data-dir=" + str(consul_data)]
-    else:
-        command = [consul, "agent", "-node=s3-ivan", "-bind=" + hosts[node],
-                   "-advertise=" + hosts[node], "-client=127.0.0.1",
-                   "-retry-join=" + hosts["andrea"], "-data-dir=" + str(consul_data)]
+    command = consul_command(args.mode, node, hosts, consul_data, consul)
     consul_pid = runtime / "consul.pid.json"
-    gateway_pid = runtime / "gateway.pid.json"
     try:
         wait_consul(start_process(command, consul_pid, runtime, "consul"))
         subprocess.run(["bash", str(ROOT / "scripts/run-local.sh"), str(config)], check=True)
-        if node == "andrea":
-            gateway_args = [sys.executable, str(ROOT / "scripts/gateway.py"), "--design", args.design,
-                            "--bind", "127.0.0.1" if args.mode == "local" else "0.0.0.0",
-                            "--run-dir", str(runtime / "gateway" / datetime.now(timezone.utc).strftime("%Y%m%dT%H%M%S.%fZ"))]
-            wait_gateway(start_process(gateway_args, gateway_pid, runtime, "gateway"))
+        if args.mode == "local":
+            start_gateway(args, runtime, gateway_pid)
         print(f"Started {node}; run scripts/deploy.py status --mode {args.mode} --design {args.design}")
     except Exception:
         stop_process(gateway_pid)
@@ -212,14 +260,29 @@ def run(args):
         raise
 
 
+def start_gateway(args, runtime, gateway_pid):
+    gateway_args = [sys.executable, str(ROOT / "scripts/gateway.py"), "--design", args.design,
+                    "--bind", "127.0.0.1" if args.mode == "local" else "0.0.0.0",
+                    "--run-dir", str(runtime / "gateway" / datetime.now(timezone.utc).strftime("%Y%m%dT%H%M%S.%fZ"))]
+    try:
+        wait_gateway(start_process(gateway_args, gateway_pid, runtime, "gateway"))
+    except Exception:
+        stop_process(gateway_pid)
+        raise
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("action", choices=("plan", "start", "status", "stop"))
-    parser.add_argument("--mode", choices=("local", "two-machine"), required=True)
+    parser.add_argument("action", choices=("plan", "start", "gateway-start", "status", "stop"))
+    parser.add_argument("--mode", choices=("local", "cluster"), required=True)
     parser.add_argument("--design", choices=("A", "B"), required=True)
-    parser.add_argument("--node", choices=("andrea", "ivan"), default="andrea")
-    parser.add_argument("--hosts", type=Path, help="JSON with distinct andrea/ivan LAN IPv4 addresses")
+    parser.add_argument("--node", help="Node name from hosts.json (required in cluster mode)")
+    parser.add_argument("--gateway-node", help="Gateway node; defaults to the first hosts.json key")
+    parser.add_argument("--hosts", type=Path, help="JSON mapping lab PC names to distinct LAN IPv4 addresses")
+    parser.add_argument("--heap", help="Java max heap per worker (e.g. 2g); defaults to 2g in cluster mode")
     args = parser.parse_args()
+    if args.mode == "cluster" and not args.node:
+        parser.error("--node is required in cluster mode")
     try:
         run(args)
     except (OSError, ValueError, RuntimeError, subprocess.CalledProcessError) as error:

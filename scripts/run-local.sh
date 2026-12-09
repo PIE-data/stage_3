@@ -60,7 +60,7 @@ for ((i = 1; i <= count; i++)); do
     echo "worker-$i  pid $!  http $ADVERTISE_HOST:$port  roles $roles  log $log"
 done
 if [[ "${WAIT_FOR_READY:-1}" == 0 ]]; then
-    echo "workers started; wait for both machines, then run scripts/check-cluster.sh"
+    echo "workers started; wait for all cluster nodes, then run scripts/check-cluster.sh"
     exit 0
 fi
 
