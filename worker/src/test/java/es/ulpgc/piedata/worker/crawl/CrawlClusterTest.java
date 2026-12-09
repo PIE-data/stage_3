@@ -22,6 +22,7 @@ import java.io.IOException;
 import java.io.InputStream;
 import java.io.UncheckedIOException;
 import java.net.URI;
+import java.net.URLEncoder;
 import java.net.http.HttpClient;
 import java.net.http.HttpRequest;
 import java.net.http.HttpResponse;
@@ -80,7 +81,8 @@ class CrawlClusterTest {
 
             Path goldenManifest = SPEC.resolve("golden").resolve("manifest_20.txt").toAbsolutePath();
             JsonObject submittedJob = postJson(
-                    "http://127.0.0.1:" + nodeAndrea.httpPort() + "/admin/jobs?manifest=" + goldenManifest,
+                    "http://127.0.0.1:" + nodeAndrea.httpPort() + "/admin/jobs?manifest="
+                            + URLEncoder.encode(goldenManifest.toString(), StandardCharsets.UTF_8),
                     201);
             String jobId = submittedJob.get("job_id").getAsString();
             List<Long> goldenIds = readGoldenIds();
