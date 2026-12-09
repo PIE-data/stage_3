@@ -3,35 +3,44 @@ package es.ulpgc.piedata.bench;
 import java.io.IOException;
 import java.net.URI;
 import java.net.URLEncoder;
-import java.net.http.HttpClient;
-import java.net.http.HttpRequest;
-import java.net.http.HttpResponse;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.time.Duration;
 import java.util.ArrayList;
+import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.TreeMap;
 import java.util.concurrent.ConcurrentLinkedQueue;
 import java.util.concurrent.CountDownLatch;
 
 /**
- * Query response time under concurrent load (brief section 6.4): {@code concurrency} clients,
+ * Query response time under concurrent load (brief section 4.2): {@code concurrency} clients,
  * each sending {@code GET /search} requests one after the other (closed loop, no think time) for
  * {@code duration} seconds after {@code warmup} seconds that are not measured.
  *
- * <p>Output: {@code summary.json} (throughput, latency mean/sd/percentiles, errors),
- * {@code requests.csv} (every measured request) and {@code timeline.csv} (per second).
+ * <p>Every request carries {@code X-Request-ID: <run id>-c<client>-<n>}. With {@code --expected}
+ * (written by {@code capture}) every answer is also checked: a 200 whose body differs from the
+ * expected one is counted in {@code wrong_results}, so a design that answers fast but wrong is
+ * visible in the same run.
+ *
+ * <p>Output: {@code summary.json} (throughput, latency mean/sd/percentiles/max, errors, timeouts,
+ * wrong results, answers per backend), {@code requests.csv} (every measured request) and
+ * {@code timeline.csv} (per second).
  */
 final class SearchLoad {
 
-    /** One measured request; {@code total} = matching books reported by Search, -1 if unknown. */
-    record Sample(long startMs, double latencyMs, int status, int total) {
+    /**
+     * One measured request. {@code total} = matching books reported by Search, -1 if unknown;
+     * {@code correct}: 1 matches the expected body, 0 differs, -1 not checked.
+     */
+    record Sample(long startMs, double latencyMs, int status, int total, int correct, String servedBy) {
     }
 
-    /** HTTP status (-1 = network error or timeout) and the {@code total} field of the response. */
-    record Reply(int status, int total) {
+    /** What one measurement needs; shared by {@code search} and {@code ramp}. */
+    record Plan(List<String> lines, List<URI> uris, Map<String, String> expected, int concurrency,
+                int warmupS, int durationS, String runId) {
     }
 
     private static final java.util.regex.Pattern TOTAL = java.util.regex.Pattern.compile("\"total\"\\s*:\\s*(\\d+)");
@@ -46,38 +55,67 @@ final class SearchLoad {
         int warmupS = args.getInt("warmup", 10);
         int durationS = args.getInt("duration", 60);
         int limit = args.getInt("limit", 10);
+        int timeoutS = args.getInt("timeout", 30);
+        String expectedFile = args.get("expected", null);
         Output out = new Output(args.getPath("out"));
         Map<String, Object> summary = Output.head("search", args);
         args.rejectUnknown();
-        if (concurrency < 1 || durationS < 1 || warmupS < 0) {
-            throw new IllegalArgumentException("concurrency and duration must be >= 1, warmup >= 0");
+        if (concurrency < 1 || durationS < 1 || warmupS < 0 || timeoutS < 1) {
+            throw new IllegalArgumentException("concurrency, duration and timeout must be >= 1, warmup >= 0");
         }
+        Map<String, String> expected = expectedFile == null ? Map.of() : Equivalence.readExpected(Path.of(expectedFile));
 
-        HttpClient http = HttpClient.newBuilder().version(HttpClient.Version.HTTP_1_1)
-                .connectTimeout(Duration.ofSeconds(5)).build();
+        Http http = new Http(Duration.ofSeconds(timeoutS));
+        Plan plan = new Plan(queries, uris(base, queries, limit), expected, concurrency, warmupS, durationS,
+                (String) summary.get("run_id"));
+        List<Sample> list = measure(http, plan);
+
+        summary.put("queries", queries.size());
+        summary.put("verified", !expected.isEmpty());
+        summary.putAll(metrics(list, concurrency, durationS));
+
+        List<String> rows = new ArrayList<>();
+        for (Sample s : list) {
+            rows.add(s.startMs() + "," + String.format(java.util.Locale.ROOT, "%.3f", s.latencyMs()) + ","
+                    + s.status() + "," + s.total() + "," + s.correct() + "," + (s.servedBy() == null ? "" : s.servedBy()));
+        }
+        out.csv("requests.csv", "start_ms,latency_ms,status,total,correct,served_by", rows);
+        out.csv("timeline.csv", "second,requests,errors,p95_ms", timeline(list, durationS));
+        out.finish(summary);
+        return summary;
+    }
+
+    static List<URI> uris(String base, List<String> queries, int limit) {
         List<URI> uris = new ArrayList<>();
         for (String q : queries) {
-            uris.add(URI.create(base + "/search?" + queryString(q, limit)));
+            uris.add(URI.create(trimSlash(base) + "/search?" + queryString(q, limit)));
         }
+        return uris;
+    }
 
+    /** Runs the closed-loop clients and returns the requests that started and ended in the window. */
+    static List<Sample> measure(Http http, Plan p) throws InterruptedException {
         ConcurrentLinkedQueue<Sample> samples = new ConcurrentLinkedQueue<>();
         long t0 = System.nanoTime();
-        long measureFrom = t0 + warmupS * 1_000_000_000L;
-        long end = measureFrom + durationS * 1_000_000_000L;
-        CountDownLatch done = new CountDownLatch(concurrency);
-        for (int c = 0; c < concurrency; c++) {
-            int first = c;   // client c starts at query c: clients do not send the same query in lockstep
+        long measureFrom = t0 + p.warmupS() * 1_000_000_000L;
+        long end = measureFrom + p.durationS() * 1_000_000_000L;
+        CountDownLatch done = new CountDownLatch(p.concurrency());
+        for (int c = 0; c < p.concurrency(); c++) {
+            int client = c;   // client c starts at query c: clients do not send the same query in lockstep
             Thread t = new Thread(() -> {
                 try {
-                    int i = first;
+                    int i = client;
+                    long n = 0;
                     while (System.nanoTime() < end) {
-                        URI uri = uris.get(i++ % uris.size());
+                        int q = i++ % p.uris().size();
+                        String requestId = p.runId() + "-c" + client + "-" + (n++);
                         long s = System.nanoTime();
-                        Reply reply = send(http, uri);
+                        Http.Reply reply = http.get(p.uris().get(q), requestId);
                         long e = System.nanoTime();
                         if (s >= measureFrom && e <= end) {
-                            samples.add(new Sample((s - measureFrom) / 1_000_000, (e - s) / 1e6,
-                                    reply.status(), reply.total()));
+                            samples.add(new Sample((s - measureFrom) / 1_000_000, (e - s) / 1e6, reply.status(),
+                                    reply.ok() ? total(reply.body()) : -1,
+                                    correct(p.expected(), p.lines().get(q), reply), reply.servedBy()));
                         }
                     }
                 } finally {
@@ -87,48 +125,45 @@ final class SearchLoad {
             t.start();
         }
         done.await();
-
         List<Sample> list = new ArrayList<>(samples);
         list.sort((a, b) -> Long.compare(a.startMs(), b.startMs()));
-        double[] ok = list.stream().filter(s -> s.status() == 200).mapToDouble(Sample::latencyMs).toArray();
-        long errors = list.size() - ok.length;
-
-        summary.put("queries", queries.size());
-        summary.put("concurrency", concurrency);
-        summary.put("measured_s", durationS);
-        summary.put("requests", list.size());
-        summary.put("errors", errors);
-        summary.put("throughput_qps", Stats.r(ok.length / (double) durationS));
-        summary.put("latency_ms", Stats.of(ok).toMap());
-        // a search on a missing datamart also answers 200 with total 0: these show it
-        List<Sample> answered = list.stream().filter(x -> x.status() == 200).toList();
-        summary.put("empty_results", answered.stream().filter(x -> x.total() == 0).count());
-        summary.put("results_total", Stats.of(answered.stream().filter(x -> x.total() >= 0)
-                .mapToDouble(Sample::total).toArray()).toMap());
-
-        List<String> rows = new ArrayList<>();
-        for (Sample s : list) {
-            rows.add(s.startMs() + "," + String.format(java.util.Locale.ROOT, "%.3f", s.latencyMs()) + ","
-                    + s.status() + "," + s.total());
-        }
-        out.csv("requests.csv", "start_ms,latency_ms,status,total", rows);
-        out.csv("timeline.csv", "second,requests,errors,p95_ms", timeline(list, durationS));
-        out.json("summary.json", summary);
-        return summary;
+        return list;
     }
 
-    /** Status -1 for a network error or timeout (counted as an error). */
-    private static Reply send(HttpClient http, URI uri) {
-        try {
-            HttpRequest req = HttpRequest.newBuilder(uri).timeout(Duration.ofSeconds(30)).GET().build();
-            HttpResponse<String> r = http.send(req, HttpResponse.BodyHandlers.ofString());
-            return new Reply(r.statusCode(), total(r.body()));
-        } catch (IOException e) {
-            return new Reply(-1, -1);
-        } catch (InterruptedException e) {
-            Thread.currentThread().interrupt();
-            return new Reply(-1, -1);
+    private static int correct(Map<String, String> expected, String line, Http.Reply reply) {
+        String sha = expected.get(line);
+        if (sha == null || !reply.ok()) {
+            return -1;
         }
+        return sha.equals(Http.sha256(reply.body())) ? 1 : 0;
+    }
+
+    /** The measured figures of one window (also one step of a ramp). */
+    static Map<String, Object> metrics(List<Sample> list, int concurrency, int durationS) {
+        Map<String, Object> m = new LinkedHashMap<>();
+        double[] ok = list.stream().filter(s -> s.status() == 200).mapToDouble(Sample::latencyMs).toArray();
+        long timeouts = list.stream().filter(s -> s.status() == Http.TIMEOUT).count();
+        m.put("concurrency", concurrency);
+        m.put("measured_s", durationS);
+        m.put("requests", list.size());
+        m.put("errors", list.size() - ok.length);
+        m.put("timeouts", timeouts);
+        m.put("error_rate", list.isEmpty() ? 0.0 : Stats.r((list.size() - ok.length) / (double) list.size()));
+        m.put("throughput_qps", Stats.r(ok.length / (double) durationS));
+        m.put("latency_ms", Stats.of(ok).toMap());
+        m.put("checked_results", list.stream().filter(s -> s.correct() >= 0).count());
+        m.put("wrong_results", list.stream().filter(s -> s.correct() == 0).count());
+        // a search on an empty index also answers 200 with total 0: these show it
+        List<Sample> answered = list.stream().filter(x -> x.status() == 200).toList();
+        m.put("empty_results", answered.stream().filter(x -> x.total() == 0).count());
+        m.put("results_total", Stats.of(answered.stream().filter(x -> x.total() >= 0)
+                .mapToDouble(Sample::total).toArray()).toMap());
+        Map<String, Long> servedBy = new TreeMap<>();
+        for (Sample s : answered) {
+            servedBy.merge(s.servedBy() == null ? "unknown" : s.servedBy(), 1L, Long::sum);
+        }
+        m.put("served_by", servedBy);
+        return m;
     }
 
     /** The {@code total} of a Search response, read without parsing the whole JSON; -1 if absent. */

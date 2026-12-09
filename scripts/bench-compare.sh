@@ -1,0 +1,76 @@
+#!/usr/bin/env bash
+# Benchmark of ONE deployment (design A or B, one configuration), issue #8; method in docs/BENCHMARK.md.
+# Run it once per design and configuration, from a client machine that is not a cluster node.
+#
+#   DESIGN=B CONFIG=lab-2pc URL=http://<gateway>:8080/api ADMIN=http://<worker>:7101 \
+#     BACKENDS=http://<pc1>:7101,http://<pc2>:7101 bash scripts/bench-compare.sh
+#
+# Required: DESIGN (A|B), CONFIG (name of the configuration, e.g. lab-2pc, lab-4pc, local-3w),
+#           URL (public search base: <URL>/search is called; behind the gateway use .../api).
+# Optional: REPS (3), CONCURRENCY ("1 8 32"), WARMUP (10), DURATION (60), RAMP_STEPS (1,2,4,8,16,32,64),
+#           STEP_DURATION (30), EXPECTED (results/bench/expected-tier1000.tsv), QUERIES (bench/queries-tier1000.txt),
+#           PROBES (file from 'probes'), ADMIN + BACKENDS or ADMIN + CONSUL: freshness runs only if PROBES is set.
+# Results: results/bench/<CONFIG>/<DESIGN>/... (one folder per run, runs.csv = run id → folder),
+#          results/bench/<CONFIG>/<DESIGN>/aggregate.csv (mean and sd over the repetitions).
+set -euo pipefail
+cd "$(dirname "$0")/.."
+
+: "${DESIGN:?set DESIGN=A or DESIGN=B}"
+: "${CONFIG:?set CONFIG, e.g. lab-2pc}"
+: "${URL:?set URL, the search base url}"
+REPS="${REPS:-3}"
+CONCURRENCY="${CONCURRENCY:-1 8 32}"
+WARMUP="${WARMUP:-10}"
+DURATION="${DURATION:-60}"
+RAMP_STEPS="${RAMP_STEPS:-1,2,4,8,16,32,64}"
+STEP_DURATION="${STEP_DURATION:-30}"
+QUERIES="${QUERIES:-bench/queries-tier1000.txt}"
+EXPECTED="${EXPECTED:-results/bench/expected-tier1000.tsv}"
+PROBES="${PROBES:-}"
+
+JAR=bench-client/target/bench-client.jar
+[ -f "$JAR" ] || { echo "missing $JAR: run 'mvn -q package -DskipTests' first" >&2; exit 1; }
+[ -f "$EXPECTED" ] || { echo "missing $EXPECTED: capture it first from the reference (docs/BENCHMARK.md §3)" >&2; exit 1; }
+bench() { java -jar "$JAR" "$@"; }
+
+OUT="results/bench/$CONFIG/$DESIGN"
+mkdir -p "$OUT"
+{
+  echo "date: $(date -u +%Y-%m-%dT%H:%M:%SZ)"
+  echo "commit: $(git rev-parse --short HEAD)"
+  echo "design: $DESIGN  config: $CONFIG  url: $URL"
+  echo "client host: $(hostname)"
+  uname -a
+  lscpu 2>/dev/null | grep -E 'Model name|^CPU\(s\)' || true
+  free -h 2>/dev/null | head -2 || true
+  java -version 2>&1 | head -1
+} > "$OUT/client-host.txt"
+
+# 1. Query equivalence before speed: stop if this deployment does not answer like the reference.
+bench verify --url "$URL" --expected "$EXPECTED" --out "$OUT/verify" --label "$DESIGN-$CONFIG-verify"
+different=$(grep -o '"different": [0-9]*' "$OUT/verify/summary.json" | grep -o '[0-9]*$')
+if [ "$different" != "0" ]; then
+  echo "$different queries differ from the reference: see $OUT/verify/differences.csv; no load runs" >&2
+  exit 1
+fi
+
+for r in $(seq "$REPS"); do
+  # 2. Fixed concurrency levels, answers checked during the load.
+  for c in $CONCURRENCY; do
+    bench search --url "$URL" --queries "$QUERIES" --expected "$EXPECTED" --concurrency "$c" \
+      --warmup "$WARMUP" --duration "$DURATION" --out "$OUT/search-c$c-r$r" --label "$DESIGN-$CONFIG-search-c$c"
+  done
+  # 3. Ramp to saturation.
+  bench ramp --url "$URL" --queries "$QUERIES" --expected "$EXPECTED" --steps "$RAMP_STEPS" \
+    --step-duration "$STEP_DURATION" --out "$OUT/ramp-r$r" --label "$DESIGN-$CONFIG-ramp"
+done
+
+# 4. Freshness: each probe book is new for the cluster, so it can be measured once per deployment.
+if [ -n "$PROBES" ]; then
+  : "${ADMIN:?set ADMIN, a worker url with /admin routes}"
+  if [ -n "${CONSUL:-}" ]; then where=(--consul "$CONSUL" --service "${SERVICE:-search}"); else where=(--backends "${BACKENDS:?set BACKENDS or CONSUL}"); fi
+  bench freshness --admin "$ADMIN" "${where[@]}" --probes "$PROBES" --out "$OUT/freshness" --label "$DESIGN-$CONFIG-freshness"
+fi
+
+bench aggregate --runs "$OUT" --out "$OUT/aggregate.csv"
+echo "results in $OUT (runs.csv maps run ids to folders)"

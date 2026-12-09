@@ -24,7 +24,7 @@ import java.util.stream.Stream;
 final class Aggregate {
 
     /** Fields that describe the run, not a measurement. */
-    private static final Set<String> SKIP = Set.of("options", "client_host", "started_at", "kind", "label");
+    private static final Set<String> SKIP = Set.of("options", "client_host", "started_at", "kind", "label", "run_id");
 
     private Aggregate() {
     }

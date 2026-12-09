@@ -103,11 +103,15 @@ public final class Coordination implements AutoCloseable {
                     throw new BadRequestException("invalid_count", "count must be an integer");
                 }
             }
+            String ids = ctx.queryParam("ids");
+            if (ids != null && (ctx.queryParam("manifest") != null || count != null)) {
+                throw new BadRequestException("invalid_job", "give either ids or manifest/count, not both");
+            }
             try {
-                Job job = jobs.submit(ctx.queryParam("manifest"), count);
+                Job job = ids != null ? jobs.submitIds(ids) : jobs.submit(ctx.queryParam("manifest"), count);
                 ctx.status(201).result(Json.write(job.toMap()));
             } catch (IllegalArgumentException e) {
-                throw new BadRequestException("invalid_manifest", e.getMessage());
+                throw new BadRequestException(ids != null ? "invalid_ids" : "invalid_manifest", e.getMessage());
             }
         });
         app.get("/admin/jobs/{id}", ctx -> {

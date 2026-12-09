@@ -102,6 +102,8 @@ Map `documents`, key `book_id` (long):
 `POST /admin/jobs?manifest=<100|1000|10000|path>&count=N` on any worker creates one `crawl` task per
 book (skipping books that already have a crawl task) and answers `201` with `job_id`, `requested`,
 `created`, `already_present`. Numbers name `manifest_N.txt` in `corpus.dir`.
+`POST /admin/jobs?ids=1342,84` does the same for the listed books (at most 1000), without a
+manifest file; the freshness benchmark uses it (docs/BENCHMARK.md §4).
 
 Other internal routes (not exposed by the gateway):
 

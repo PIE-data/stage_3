@@ -106,6 +106,12 @@ mvn -q install -DskipTests
 mvn -pl common test-compile exec:exec -Djmh.include=TokenizerBenchmark
 ```
 
+## Comparative benchmark (A vs B)
+
+`bench-client` measures a deployment through HTTP only: equivalence with the reference answers,
+latency under fixed concurrency, ramp to saturation, index freshness. One configuration:
+`scripts/bench-compare.sh`. Method, rules and outputs: [docs/BENCHMARK.md](docs/BENCHMARK.md).
+
 ## Continuous integration
 
 GitHub Actions (`.github/workflows/ci.yml`) runs `mvn verify` on every pull request and on `main`.
