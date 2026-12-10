@@ -47,11 +47,25 @@ mkdir -p "$OUT"
   java -version 2>&1 | head -1
 } > "$OUT/client-host.txt"
 
+# Design A: a DONE index task is published as a delta; each search worker applies it a moment
+# later. Wait until every listed backend reports lag 0, so neither freshness nor verify starts
+# behind a backlog of deltas (design B reports no lag and passes at once).
+wait_lag0() {
+  [ -n "${BACKENDS:-}" ] || return 0
+  for b in ${BACKENDS//,/ }; do
+    until curl -fsS "$b/status" | python3 -c '
+import re, sys
+lags = [int(x) for x in re.findall(r"\"lag\":\s*(\d+)", sys.stdin.read())]
+sys.exit(0 if all(l == 0 for l in lags) else 1)'; do echo "  waiting for $b to apply the last deltas..."; sleep 2; done
+  done
+}
+
 # 1. Freshness first: the probe books must not be in the index yet, so the cluster is loaded
 #    with the first 900 books of tier 1000 only (POST /admin/jobs?manifest=1000&count=900).
 #    Each probe book becomes indexed by the measurement, so it runs once per deployment.
 if [ -n "$PROBES" ]; then
   : "${ADMIN:?set ADMIN, a worker url with /admin routes}"
+  wait_lag0
   if [ -n "${CONSUL:-}" ]; then where=(--consul "$CONSUL"); else where=(--backends "${BACKENDS:?set BACKENDS or CONSUL}"); fi
   bench freshness --admin "$ADMIN" "${where[@]}" --probes "$PROBES" --out "$OUT/freshness" --label "$DESIGN-$CONFIG-freshness"
 fi
@@ -69,6 +83,8 @@ failed = sum(states.get("FAILED", 0) for states in t.values())
 print(f"  open tasks: {busy}, failed: {failed}", file=sys.stderr)
 sys.exit(0 if busy == 0 else 1)'; do sleep 10; done
 fi
+
+wait_lag0
 
 # 3. Query equivalence before speed: stop if this deployment does not answer like the reference.
 bench verify --url "$URL" --expected "$EXPECTED" --out "$OUT/verify" --label "$DESIGN-$CONFIG-verify"

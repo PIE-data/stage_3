@@ -70,6 +70,10 @@ what a user sees; the same path in A and B. A book can be measured once per depl
 it is in the index), so the cluster is reset between repetitions. `bench-compare.sh` runs freshness
 first, then submits the whole tier 1000 and waits until no crawl or index task is open, and only
 then runs `verify` and the load measurements: every design is measured on the full index.
+Before freshness and before verify it also waits until every search backend reports `lag 0`
+(design A applies deltas after the index task is DONE): otherwise the first probe book waits
+behind the backlog of the initial load (seen in the local dry run: 50 s for the first book,
+0.25–1.8 s for the others).
 
 CPU, memory and network per node come from `scripts/monitor.sh` (#6), started on every PC for the
 duration of the runs; recovery figures come from the chaos tests (#7).
