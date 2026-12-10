@@ -92,10 +92,12 @@ for issues #6 and #7.
 
 ## Local discovery trace
 
-After building the latest worker JAR and starting the local B deployment and gateway:
+After building the latest worker JAR and starting the local deployment and gateway:
 
 ```bash
 python3 scripts/trace-discovery.py
+# For the local A deployment, after stopping B:
+python3 scripts/trace-discovery.py --design A
 ```
 
 The trace starts an additional Search worker on a free HTTP port in the existing
@@ -126,6 +128,8 @@ seed's cluster status. The summary includes query counts both before cleanup and
 for the entire run, plus `cleanup_verified`. A failed cleanup makes the command
 fail; `events.jsonl` must end with `trace_passed` for a successful trace.
 
-This trace exercises design B locally with the existing index state. Record
-request errors as observed. The lab-PC experiments, design A trace and
-integrity validation use the complete deployed designs and workload.
+Run the trace separately for A and B with their respective deployments. The
+default is B for compatibility with the earlier local evidence. Use `--heap`
+when the local deployment uses a nondefault Java heap. Record request errors
+as observed. The lab-PC experiments and integrity validation require the
+complete deployed corpus and workload.

@@ -90,3 +90,27 @@ HTTP 503 and then an already-restored configuration during propagation.
 
 Both runs used the empty index and one physical machine. Raw data is retained
 unchanged. Neither is evidence for full-workload or two-machine fault tolerance.
+
+## Run 20261210T101041.334997Z-A-local
+
+After design A was merged, the local deployment started three workers, all
+reporting HTTP 200 readiness and a safe three-member Hazelcast cluster. The
+additional Search worker joined the passing pool and served a public request.
+It was killed with SIGKILL, left the gateway configuration, and a replacement
+with a new worker ID served a public request on the same endpoint. The original
+cluster and gateway pool were restored (`cleanup_verified=true`, `trace_passed`).
+
+| Observation | Seconds |
+|---|---:|
+| Start to first observed passing Consul checks | 7.043 |
+| Start to gateway configuration inclusion | 7.411 |
+| Start to first successful response from the new worker | 8.071 |
+| SIGKILL to first observed non-passing check | 1.096 |
+| SIGKILL to removal from gateway configuration | 1.399 |
+| Restart to first successful response from the recovered worker | 7.561 |
+
+All 88 sampled requests returned HTTP 200 (87 before cleanup). The durations
+come from the monotonic event timestamps and include observation intervals;
+no 503 was seen at the sample instants. This is a local discovery and routing
+check with the existing index state. It does not measure continuous
+availability, answer integrity or tolerance to loss of a laboratory PC.

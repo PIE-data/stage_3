@@ -54,7 +54,10 @@ def get(url):
 
 def active_gateway():
     found = []
-    for path in (Path.home() / "s3-gateway").glob("*/nginx.pid"):
+    home = Path.home()
+    candidates = list((home / "s3-gateway").glob("*/nginx.pid"))
+    candidates.extend((home / "s3-cluster").glob("local-*-andrea/gateway/*/nginx.pid"))
+    for path in candidates:
         try:
             pid = int(path.read_text())
             command = Path(f"/proc/{pid}/cmdline").read_bytes()
@@ -69,6 +72,8 @@ def active_gateway():
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--design", choices=("A", "B"), default="B", help="Design of the running local cluster")
+    parser.add_argument("--heap", default="512m", help="Maximum Java heap for the additional worker")
     parser.add_argument("--seed", default="http://127.0.0.1:7111")
     parser.add_argument("--consul", default="http://127.0.0.1:8500")
     parser.add_argument("--gateway", default="http://127.0.0.1:8080")
@@ -76,6 +81,8 @@ def main():
     parser.add_argument("--java", default="java")
     parser.add_argument("--output", type=Path, help="Parent directory for run evidence")
     args = parser.parse_args()
+    if not re.fullmatch(r"[1-9][0-9]*[mMgG]", args.heap):
+        parser.error("--heap must be a positive number with m or g suffix")
     for endpoint in (args.seed, args.consul, args.gateway):
         if urlsplit(endpoint).hostname not in ("127.0.0.1", "localhost"):
             parser.error("This development trace requires local endpoints")
@@ -85,8 +92,8 @@ def main():
         raise RuntimeError("Build worker/target/worker.jar first")
     runtime = (args.gateway_dir or active_gateway()).resolve()
     seed = get(args.seed + "/status")
-    if seed["design"] != "B":
-        raise RuntimeError("This first local trace supports the implemented design B")
+    if seed["design"] != args.design:
+        raise RuntimeError(f"Seed worker runs design {seed['design']}, expected {args.design}")
     if len(seed["cluster"]["members"]) < 2:
         raise RuntimeError("Start at least two baseline workers before this trace")
     peers = []
@@ -99,11 +106,12 @@ def main():
         reservation.bind(("127.0.0.1", 0))
         port = reservation.getsockname()[1]
     endpoint = f"127.0.0.1:{port}"
-    run_id = datetime.now(timezone.utc).strftime("%Y%m%dT%H%M%S.%fZ") + "-B-local"
+    run_id = datetime.now(timezone.utc).strftime("%Y%m%dT%H%M%S.%fZ") + f"-{args.design}-local"
     output = (args.output or root / "results/discovery") / run_id
     output.mkdir(parents=True)
     metadata = {"run_id": run_id, "scope": "single-machine development",
-                "design": "B", "fault": "SIGKILL of the extra worker only",
+                "design": args.design, "heap": args.heap,
+                "fault": "SIGKILL of the extra worker only",
                 "seed": seed, "gateway_runtime": str(runtime), "extra_endpoint": endpoint,
                 "query": "sea", "request_model": "one synchronous query per sample",
                 "sampling_sleep_s": 0.25}
@@ -187,14 +195,14 @@ def main():
         def launch(label):
             identity = str(uuid.uuid4())
             env = dict(os.environ, WORKER_ROLES="search", NODE_ID=seed["node_id"], WORKER_ID=identity,
-                       DESIGN="B", SERVER_PORT=str(port), SERVER_BIND="127.0.0.1", ADVERTISE_HOST="127.0.0.1",
+                       DESIGN=args.design, SERVER_PORT=str(port), SERVER_BIND="127.0.0.1", ADVERTISE_HOST="127.0.0.1",
                        HZ_INTERFACE="127.0.0.1", HZ_CLUSTER_NAME=seed["cluster"]["name"],
                        HZ_MEMBERS=",".join(peers), HZ_PORT=peers[0].rsplit(":", 1)[1], HZ_PORT_COUNT="20",
                        CONSUL_AGENT_URL=args.consul, DATA_DIR=str(output / "data"))
             env.pop("CONFIG_FILE", None)
             log = (output / (label + ".log")).open("w")
             try:
-                worker = subprocess.Popen([args.java, "-Xmx512m", "-jar", str(jar)],
+                worker = subprocess.Popen([args.java, "-Xmx" + args.heap, "-jar", str(jar)],
                                           cwd=root, env=env, stdout=log, stderr=subprocess.STDOUT)
             except Exception:
                 log.close()

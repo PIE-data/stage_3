@@ -1,0 +1,110 @@
+{
+  "run_id": "20261210T101041.334997Z-A-local",
+  "scope": "single-machine development",
+  "design": "A",
+  "heap": "512m",
+  "fault": "SIGKILL of the extra worker only",
+  "seed": {
+    "service": "worker",
+    "status": "running",
+    "port": 7111,
+    "threads_min": 8,
+    "threads_max": 64,
+    "uptime_s": 92,
+    "node_id": "local",
+    "worker_id": "9d83e58f-d37c-43ae-9515-3571f30ce0fa",
+    "design": "A",
+    "roles": "index,search",
+    "advertise": "127.0.0.1:7111",
+    "time_ms": 1796897441319,
+    "role_status": {
+      "index": {
+        "implemented": true,
+        "design": "A",
+        "threads": 2,
+        "batch_size": 16,
+        "batch_wait_ms": 25,
+        "deltas_published": 0,
+        "books_published": 0,
+        "published_version": 0,
+        "compacted_version": 0,
+        "buffered_deltas": 0,
+        "tasks": {
+          "type": "index",
+          "threads": 2,
+          "running": true,
+          "busy": 0,
+          "claimed": 0,
+          "done": 0,
+          "retried": 0,
+          "failed": 0,
+          "rejected": 0
+        }
+      },
+      "search": {
+        "implemented": true,
+        "design": "A",
+        "queries": 1,
+        "bootstrapping": false,
+        "index": {
+          "design": "A",
+          "datamart_path": "/home/ivan/s3-cluster/local-a-andrea/workers/data/worker-2/datamarts/datamart.db",
+          "local_version": 0,
+          "published_version": 0,
+          "lag": 0,
+          "max_lag": 1,
+          "last_apply_ms": 0,
+          "total_apply_ms": 0,
+          "avg_apply_ms": 0.0,
+          "deltas_applied": 0,
+          "snapshots_installed": 0,
+          "last_applied_at": null,
+          "disk_bytes": 82216,
+          "disk_size_mb": 0.07840728759765625,
+          "books_indexed": 0,
+          "terms": 0,
+          "postings": 0,
+          "last_indexed_at": null
+        }
+      }
+    },
+    "cluster": {
+      "name": "pie-stage3-a",
+      "state": "ACTIVE",
+      "safe": true,
+      "local_member": "[127.0.0.1]:5702",
+      "members": [
+        {
+          "address": "[127.0.0.1]:5701",
+          "node_id": "local",
+          "worker_id": "2ad62133-93e5-4b87-9394-f852afbe99b2",
+          "roles": "crawl,search",
+          "http": "127.0.0.1:7121",
+          "local": false
+        },
+        {
+          "address": "[127.0.0.1]:5703",
+          "node_id": "local",
+          "worker_id": "9f14487b-5aae-497f-86b8-47ae0138a74e",
+          "roles": "crawl,index",
+          "http": "127.0.0.1:7101",
+          "local": false
+        },
+        {
+          "address": "[127.0.0.1]:5702",
+          "node_id": "local",
+          "worker_id": "9d83e58f-d37c-43ae-9515-3571f30ce0fa",
+          "roles": "index,search",
+          "http": "127.0.0.1:7111",
+          "local": true
+        }
+      ]
+    },
+    "task_loops": {}
+  },
+  "gateway_runtime": "/home/ivan/s3-cluster/local-a-andrea/gateway/20261210T100937.483208Z",
+  "extra_endpoint": "127.0.0.1:47663",
+  "query": "sea",
+  "request_model": "one synchronous query per sample",
+  "sampling_sleep_s": 0.25
+}
