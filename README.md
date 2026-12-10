@@ -5,9 +5,8 @@ Distributed search cluster: the Stage 2 crawling, indexing and search services r
 reached through an nginx gateway. Two designs are deployed and compared: **A** — complete local
 index copies, **B** — distributed in-memory index (brief §3).
 
-Status: issue #1 (skeleton). Roles are placeholders until #3, #4, #5; the gateway and Consul come
-with #6. The final README (prerequisites and versions, deployment of each design, video link) is
-completed in #9.
+Status: worker roles, both index designs, discovery, benchmark and chaos-test tooling are implemented.
+Laboratory deployment and official experiment evidence must still be verified before final acceptance.
 
 ## Quick start (local mode, one machine)
 
@@ -56,14 +55,14 @@ Local mode is for development only: reported results come from the deployment on
 
 ## Modules
 
-| Module | What it is | Issue |
-|---|---|---|
-| `common` | configuration, HTTP conventions, JSON, tokenizer, header parser, datamart | Stage 2 |
-| `ingestion-service` | library: download, split, datalake storage (used by the crawl role) | #3 |
-| `indexing-service` | library: indexing logic (used by the index role) | #4, #5 |
-| `search-service` | library: query parsing and TF-IDF ranking (used by the search role) | #4, #5 |
-| `worker` | **the only deployable process**: Hazelcast member + HTTP server + configured roles | #1 |
-| `bench-client` | load generator, not deployed | #8 |
+| Module              | What it is                                                                         | Issue   |
+| ------------------- | ---------------------------------------------------------------------------------- | ------- |
+| `common`            | configuration, HTTP conventions, JSON, tokenizer, header parser, datamart          | Stage 2 |
+| `ingestion-service` | library: download, split, datalake storage (used by the crawl role)                | #3      |
+| `indexing-service`  | library: indexing logic (used by the index role)                                   | #4, #5  |
+| `search-service`    | library: query parsing and TF-IDF ranking (used by the search role)                | #4, #5  |
+| `worker`            | **the only deployable process**: Hazelcast member + HTTP server + configured roles | #1      |
+| `bench-client`      | load generator, not deployed                                                       | #8      |
 
 `mvn package` produces `worker/target/worker.jar` and `bench-client/target/bench-client.jar`.
 
@@ -78,14 +77,14 @@ WORKER_ROLES=crawl,search NODE_ID=lab-pc-01 ADVERTISE_HOST=10.0.0.11 SERVER_PORT
 HZ_MEMBERS=10.0.0.11,10.0.0.12 DESIGN=A java -jar worker/target/worker.jar
 ```
 
-| Key | Meaning |
-|---|---|
-| `worker.roles` | any subset of `crawl,index,search` |
-| `node.id`, `worker.id` | machine name (default host name), process id (default new UUID) |
-| `design` | `A` or `B` |
-| `server.port`, `server.bind`, `advertise.host` | HTTP port, bind address, address announced to others |
-| `hz.members`, `hz.port`, `hz.cluster.name` | Hazelcast TCP-IP member list, port, cluster name |
-| `data.dir` | local storage of this worker |
+| Key                                            | Meaning                                                         |
+| ---------------------------------------------- | --------------------------------------------------------------- |
+| `worker.roles`                                 | any subset of `crawl,index,search`                              |
+| `node.id`, `worker.id`                         | machine name (default host name), process id (default new UUID) |
+| `design`                                       | `A` or `B`                                                      |
+| `server.port`, `server.bind`, `advertise.host` | HTTP port, bind address, address announced to others            |
+| `hz.members`, `hz.port`, `hz.cluster.name`     | Hazelcast TCP-IP member list, port, cluster name                |
+| `data.dir`                                     | local storage of this worker                                    |
 
 Worker endpoints: `GET /health/live`, `GET /health/ready`, `GET /status`; internal admin routes
 for jobs, tasks and documents ([docs/COORDINATION.md](docs/COORDINATION.md) §5), e.g.
@@ -116,7 +115,21 @@ mvn -pl common test-compile exec:exec -Djmh.include=TokenizerBenchmark
 latency under fixed concurrency, ramp to saturation, index freshness. One configuration:
 `scripts/bench-compare.sh`. Method, rules and outputs: [docs/BENCHMARK.md](docs/BENCHMARK.md).
 
+## Lab deployment and data integrity
+
+See [docs/DEPLOYMENT.md](docs/DEPLOYMENT.md) for the shared A/B lifecycle and prerequisites
+(Linux, Java 17+, Python 3, Consul, curl; nginx and Consul Template on the gateway).
+Hazelcast 5.5.0 and SQLite JDBC 3.46.1.0 are pinned in `pom.xml`. The actual laboratory tool
+versions, topology and backup count must be recorded with the official experiment runs.
+
+See [docs/DATA_INTEGRITY.md](docs/DATA_INTEGRITY.md) for the before/during/after checks,
+reference verification and node-by-task matrix. The scripts use Python 3.10+ with no external packages.
+Use [scripts/chaos/README.md](scripts/chaos/README.md) for continuous availability evidence.
+Laboratory results belong in [results/integrity/](results/integrity/).
+
+The final unlisted demonstration video link will be added after recording.
+
 ## Continuous integration
 
-GitHub Actions (`.github/workflows/ci.yml`) runs `mvn verify` on every pull request and on `main`.
-Merge only green pull requests.
+GitHub Actions (`.github/workflows/ci.yml`) runs `mvn verify` and the Python helper tests on every
+pull request and on `main`. Merge only green pull requests.

@@ -15,7 +15,7 @@ jobs:
       - uses: actions/setup-java@v4
         with:
           distribution: temurin
-          java-version: '17'
+          java-version: "17"
           cache: maven
       - name: Build and test
         run: mvn -B -ntp verify
@@ -27,3 +27,7 @@ jobs:
           python3 scripts/chaos/test_queries.py
           python3 scripts/chaos/test_observe.py
           python3 scripts/chaos/test_fault.py
+      - name: Check data integrity helpers
+        run: |
+          python3 scripts/test_node_task_matrix.py
+          python3 scripts/test_reconcile.py
