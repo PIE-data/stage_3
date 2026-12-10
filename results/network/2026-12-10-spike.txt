@@ -1,0 +1,56 @@
+# #1 network spike on the laboratory PCs, 10 Dec 2026 (client: lab-pc-73 / PC-1409)
+# Worker on each PC (WSL2 mirrored, Temurin 17.0.21.1), one per PC:
+#   NODE_ID=lab-pc-<n> ADVERTISE_HOST=10.22.146.<n> SERVER_PORT=7100 \
+#   HZ_MEMBERS=10.22.146.69,10.22.146.70,10.22.146.71,10.22.146.72,10.22.146.73 \
+#   WORKER_ROLES=crawl,index,search java -jar worker/target/worker.jar
+# H="10.22.146.69:7100 10.22.146.70:7100 10.22.146.71:7100 10.22.146.72:7100 10.22.146.73:7100"
+# bash scripts/check-cluster.sh $H
+
+## 1. three workers started (lab-pc-69 and lab-pc-70 not started yet)
+10.22.146.69:7100        DOWN  (<urlopen error [Errno 111] Connection refused>)
+10.22.146.70:7100        DOWN  (<urlopen error [Errno 111] Connection refused>)
+10.22.146.71:7100        ready=200 node=lab-pc-71 worker=35c12aa5 roles=crawl,index,search members=3 safe=True clock_offset_ms=+103 (rtt 58 ms)
+10.22.146.72:7100        ready=200 node=lab-pc-72 worker=a1f8c0a9 roles=crawl,index,search members=3 safe=True clock_offset_ms=-141 (rtt 65 ms)
+10.22.146.73:7100        ready=200 node=lab-pc-73 worker=577dc5c4 roles=crawl,index,search members=3 safe=True clock_offset_ms=-10 (rtt 23 ms)
+  10.22.146.71:7100: lab-pc-71/35c12aa5, lab-pc-72/a1f8c0a9, lab-pc-73/577dc5c4
+  10.22.146.72:7100: lab-pc-71/35c12aa5, lab-pc-72/a1f8c0a9, lab-pc-73/577dc5c4
+  10.22.146.73:7100: lab-pc-71/35c12aa5, lab-pc-72/a1f8c0a9, lab-pc-73/577dc5c4
+
+## 2. all five workers
+10.22.146.69:7100        ready=200 node=lab-pc-69 worker=79b1871a roles=crawl,index,search members=5 safe=True clock_offset_ms=+237 (rtt 71 ms)
+10.22.146.70:7100        ready=200 node=lab-pc-70 worker=bffea066 roles=crawl,index,search members=5 safe=True clock_offset_ms=+23 (rtt 15 ms)
+10.22.146.71:7100        ready=200 node=lab-pc-71 worker=35c12aa5 roles=crawl,index,search members=5 safe=True clock_offset_ms=+88 (rtt 21 ms)
+10.22.146.72:7100        ready=200 node=lab-pc-72 worker=a1f8c0a9 roles=crawl,index,search members=5 safe=True clock_offset_ms=-138 (rtt 19 ms)
+10.22.146.73:7100        ready=200 node=lab-pc-73 worker=577dc5c4 roles=crawl,index,search members=5 safe=True clock_offset_ms=-6 (rtt 16 ms)
+  10.22.146.69:7100: lab-pc-69/79b1871a, lab-pc-70/bffea066, lab-pc-71/35c12aa5, lab-pc-72/a1f8c0a9, lab-pc-73/577dc5c4
+  10.22.146.70:7100: lab-pc-69/79b1871a, lab-pc-70/bffea066, lab-pc-71/35c12aa5, lab-pc-72/a1f8c0a9, lab-pc-73/577dc5c4
+  10.22.146.71:7100: lab-pc-69/79b1871a, lab-pc-70/bffea066, lab-pc-71/35c12aa5, lab-pc-72/a1f8c0a9, lab-pc-73/577dc5c4
+  10.22.146.72:7100: lab-pc-69/79b1871a, lab-pc-70/bffea066, lab-pc-71/35c12aa5, lab-pc-72/a1f8c0a9, lab-pc-73/577dc5c4
+  10.22.146.73:7100: lab-pc-69/79b1871a, lab-pc-70/bffea066, lab-pc-71/35c12aa5, lab-pc-72/a1f8c0a9, lab-pc-73/577dc5c4
+
+## 3. worker on lab-pc-72 stopped (Ctrl+C, controlled process stop), ~10 s later
+10.22.146.69:7100        ready=200 node=lab-pc-69 worker=79b1871a roles=crawl,index,search members=4 safe=True clock_offset_ms=+226 (rtt 27 ms)
+10.22.146.70:7100        ready=200 node=lab-pc-70 worker=bffea066 roles=crawl,index,search members=4 safe=True clock_offset_ms=+18 (rtt 16 ms)
+10.22.146.71:7100        ready=200 node=lab-pc-71 worker=35c12aa5 roles=crawl,index,search members=4 safe=True clock_offset_ms=+87 (rtt 18 ms)
+10.22.146.72:7100        DOWN  (<urlopen error [Errno 111] Connection refused>)
+10.22.146.73:7100        ready=200 node=lab-pc-73 worker=577dc5c4 roles=crawl,index,search members=4 safe=True clock_offset_ms=-8 (rtt 18 ms)
+  10.22.146.69:7100: lab-pc-69/79b1871a, lab-pc-70/bffea066, lab-pc-71/35c12aa5, lab-pc-73/577dc5c4
+  10.22.146.70:7100: lab-pc-69/79b1871a, lab-pc-70/bffea066, lab-pc-71/35c12aa5, lab-pc-73/577dc5c4
+  10.22.146.71:7100: lab-pc-69/79b1871a, lab-pc-70/bffea066, lab-pc-71/35c12aa5, lab-pc-73/577dc5c4
+  10.22.146.73:7100: lab-pc-69/79b1871a, lab-pc-70/bffea066, lab-pc-71/35c12aa5, lab-pc-73/577dc5c4
+
+## 4. worker on lab-pc-72 restarted (new process f58aea23), ~15 s later
+10.22.146.69:7100        ready=200 node=lab-pc-69 worker=79b1871a roles=crawl,index,search members=5 safe=True clock_offset_ms=+218 (rtt 33 ms)
+10.22.146.70:7100        ready=200 node=lab-pc-70 worker=bffea066 roles=crawl,index,search members=5 safe=True clock_offset_ms=+13 (rtt 21 ms)
+10.22.146.71:7100        ready=200 node=lab-pc-71 worker=35c12aa5 roles=crawl,index,search members=5 safe=True clock_offset_ms=+78 (rtt 36 ms)
+10.22.146.72:7100        ready=200 node=lab-pc-72 worker=f58aea23 roles=crawl,index,search members=5 safe=True clock_offset_ms=-119 (rtt 67 ms)
+10.22.146.73:7100        ready=200 node=lab-pc-73 worker=577dc5c4 roles=crawl,index,search members=5 safe=True clock_offset_ms=-6 (rtt 16 ms)
+  10.22.146.69:7100: lab-pc-69/79b1871a, lab-pc-70/bffea066, lab-pc-71/35c12aa5, lab-pc-72/f58aea23, lab-pc-73/577dc5c4
+  10.22.146.70:7100: lab-pc-69/79b1871a, lab-pc-70/bffea066, lab-pc-71/35c12aa5, lab-pc-72/f58aea23, lab-pc-73/577dc5c4
+  10.22.146.71:7100: lab-pc-69/79b1871a, lab-pc-70/bffea066, lab-pc-71/35c12aa5, lab-pc-72/f58aea23, lab-pc-73/577dc5c4
+  10.22.146.72:7100: lab-pc-69/79b1871a, lab-pc-70/bffea066, lab-pc-71/35c12aa5, lab-pc-72/f58aea23, lab-pc-73/577dc5c4
+  10.22.146.73:7100: lab-pc-69/79b1871a, lab-pc-70/bffea066, lab-pc-71/35c12aa5, lab-pc-72/f58aea23, lab-pc-73/577dc5c4
+
+# Result: five lab PCs form one Hazelcast cluster (members=5, safe=True); a stopped worker leaves
+# the membership and the other four stay ready (members=4); the restarted worker rejoins
+# (members=5). Clock offsets within -141/+237 ms (limit +-500 ms).

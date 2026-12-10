@@ -71,7 +71,7 @@ flowchart LR
     W1 & W2 -->|crawl| MR
 ```
 
-The cluster runs on the **laboratory PCs** (decided by the professor, 9 Dec 2026); the diagram
+The cluster runs on the **laboratory PCs**; the diagram
 shows the minimum of two, the same layout extends to every PC available. Each service (crawl, index,
 search) has at least one instance on each PC, so at least two instances on distinct physical
 computers (brief §2.1). More workers per machine are **process
