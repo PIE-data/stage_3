@@ -7,7 +7,7 @@
 #
 # Required: DESIGN (A|B), CONFIG (name of the configuration, e.g. lab-2pc, lab-4pc, local-3w),
 #           URL (public search base: <URL>/search is called; behind the gateway use .../api).
-# Optional: REPS (3), CONCURRENCY ("1 8 32"), WARMUP (10), DURATION (60), RAMP_STEPS (1,2,4,8,16,32,64),
+# Optional: LOAD=1 (cluster empty: measure ingestion + indexing of the load), REPS (3), CONCURRENCY ("1 8 32"), WARMUP (10), DURATION (60), RAMP_STEPS (1,2,4,8,16,32,64),
 #           STEP_DURATION (30), EXPECTED (results/bench/expected-tier1000.tsv), QUERIES (bench/queries-tier1000.txt),
 #           ADMIN (a worker url: completes tier 1000 and waits for the index before measuring),
 #           PROBES (file from 'probes') + BACKENDS or CONSUL: freshness, first, on a cluster loaded with 900 books.
@@ -59,6 +59,16 @@ lags = [int(x) for x in re.findall(r"\"lag\":\s*(\d+)", sys.stdin.read())]
 sys.exit(0 if all(l == 0 for l in lags) else 1)'; do echo "  waiting for $b to apply the last deltas..."; sleep 2; done
   done
 }
+
+# 0. Ingestion and indexing throughput (brief §4.2), only with LOAD=1 on an EMPTY cluster: the
+#    first 900 books of tier 1000 (all 1000 without PROBES), timed from the job submission to
+#    the last crawl and index task, then until every backend reports lag 0.
+if [ "${LOAD:-0}" = "1" ]; then
+  : "${ADMIN:?set ADMIN, a worker url with /admin routes}"
+  if [ -n "$PROBES" ]; then count=(--count 900); else count=(); fi
+  bench ingest --admin "$ADMIN" --manifest 1000 "${count[@]}" ${BACKENDS:+--backends "$BACKENDS"} \
+    --out "$OUT/ingest" --label "$DESIGN-$CONFIG-ingest"
+fi
 
 # 1. Freshness first: the probe books must not be in the index yet, so the cluster is loaded
 #    with the first 900 books of tier 1000 only (POST /admin/jobs?manifest=1000&count=900).

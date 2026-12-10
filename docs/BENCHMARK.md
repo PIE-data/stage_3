@@ -43,6 +43,7 @@ is checked against the same answers.
 
 | Command | Measures | Output |
 |---|---|---|
+| `ingest` | job submitted by the client, then `/admin/tasks/summary` every second: stored documents/s (ingestion) and index tasks DONE/s (indexing, documents/s in A and B), each with its completion point, and the time until every backend reports lag 0 | `timeline.csv` |
 | `verify` | equivalence with the reference, one request per query | `differences.csv` |
 | `search` | closed-loop load at a fixed concurrency: q/s, latency mean/sd/p50/p90/p95/p99/max, errors, timeouts, wrong results, answers per backend (`X-Served-By`) | `requests.csv`, `timeline.csv` |
 | `ramp` | the same with concurrency 1, 2, 4, ... until the error rate or the p95 passes its limit: peak q/s, the concurrency of the peak, the knee (where more clients add < 5 % q/s) | `ramp.csv` |
@@ -55,7 +56,8 @@ host, and adds a row to `runs.csv` next to its folder. Every request carries
 their run ids.
 
 Freshness: the cluster is first loaded with the first 900 books of tier 1000
-(`POST /admin/jobs?manifest=1000&count=900`). The probe books are the last 100; each has a probe
+(`POST /admin/jobs?manifest=1000&count=900`; with `LOAD=1` `bench-compare.sh` does it with
+`ingest`, so the same load also gives the ingestion and indexing figures). The probe books are the last 100; each has a probe
 term with df = 1 in the reference datamart:
 
 ```bash
@@ -82,10 +84,16 @@ duration of the runs; recovery figures come from the chaos tests (#7).
 
 ```bash
 mvn -q package -DskipTests
-DESIGN=B CONFIG=lab-2pc URL=http://<gateway>:8080/api \
+DESIGN=B CONFIG=lab-2pc URL=http://<gateway>:8080/api LOAD=1 \
   ADMIN=http://<pc1>:7101 BACKENDS=http://<pc1>:7101,http://<pc2>:7101 \
   PROBES=results/bench/probes-tier1000.tsv bash scripts/bench-compare.sh
 ```
+
+The cluster must be **empty** (just deployed) when `LOAD=1` is used. Duration with the defaults:
+load ≈ a few minutes, then per repetition 3 concurrency levels × (10 s + 60 s) and a ramp of 7 steps
+× (5 s + 30 s) ≈ 8 min, so ≈ 30 min per design and configuration with 3 repetitions. A shorter
+profile, the same for every run and stated in the report: `WARMUP=5 DURATION=30
+RAMP_STEPS=1,2,4,8,16,32 STEP_DURATION=15` (≈ 4 min per repetition, ≈ 15–20 min per run).
 
 Then the same with `DESIGN=A`, and both again for each configuration (2 PCs baseline, then more
 PCs as available). Results: `results/bench/<config>/<design>/`. With Consul (#6) use
