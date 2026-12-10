@@ -62,10 +62,10 @@ Implemented in `worker/.../designb/` (#5): `DistributedIndex`, `DistributedSearc
 
 | Structure | Key | Value | Placement |
 |---|---|---|---|
-| `index.postings` (IMap, OBJECT format) | term | `book_id → positions` (tf = number of positions) | partitioned by term over all members, `backup-count=1` |
-| `index.bookterms` (IMap) | `book_id` | the book's terms | partitioned by book, `backup-count=1`; used to remove old postings on re-index |
+| `index.postings` (IMap, OBJECT format) | term | `book_id → positions` (tf = number of positions) | partitioned by term over all members, `hz.backup.count` backups (default 1) |
+| `index.bookterms` (IMap) | `book_id` | the book's terms | partitioned by book, `hz.backup.count` backups; used to remove old postings on re-index |
 | `index.visible` (ReplicatedMap) | `book_id` | metadata (Stage 2 `books` row), who indexed it | **full copy on every member** (small: about 200 bytes per book) |
-| `index.manifest` (IMap) | `version` | index version, +1 at every publication | `backup-count=1` |
+| `index.manifest` (IMap) | `version` | index version, +1 at every publication | `hz.backup.count` backups |
 
 The postings — the large part — are partitioned; only the list of visible books is replicated, so
 every search reads `N`, visibility and the filter fields locally.

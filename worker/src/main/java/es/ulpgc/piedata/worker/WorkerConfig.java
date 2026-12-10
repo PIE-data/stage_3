@@ -51,6 +51,7 @@ public record WorkerConfig(
     }
 
     public static WorkerConfig from(AppConfig c) {
+        backupCount(c);   // fail at start-up, not when the first map is created
         String advertise = orDefault(c.get("advertise.host", ""), WorkerConfig::firstSiteAddress);
         String hzInterface = orDefault(c.get("hz.interface", ""), () -> advertise);
         return new WorkerConfig(
@@ -99,6 +100,19 @@ public record WorkerConfig(
             }
         }
         return List.copyOf(out);
+    }
+
+    /** Synchronous backups of every Hazelcast map ({@code hz.backup.count}, 1..6). */
+    public int hzBackupCount() {
+        return backupCount(raw);
+    }
+
+    static int backupCount(AppConfig c) {
+        int v = c.getInt("hz.backup.count", 1);
+        if (v < 1 || v > 6) {
+            throw new ConfigException("hz.backup.count must be between 1 and 6, got " + v);
+        }
+        return v;
     }
 
     /** Roles as the comma-separated lower-case list used in logs, Consul tags and /status. */

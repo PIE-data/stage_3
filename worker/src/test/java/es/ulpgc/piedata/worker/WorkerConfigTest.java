@@ -59,4 +59,20 @@ class WorkerConfigTest {
         assertThrows(ConfigException.class, () -> load(Map.of("DESIGN", "C")));
         assertThrows(ConfigException.class, () -> load(Map.of("SERVER_PORT", "70000")));
     }
+
+    @Test
+    void backupCountIsConfigurableForEveryMap() {
+        WorkerConfig defaults = load(Map.of());
+        assertEquals(1, defaults.hzBackupCount());
+        WorkerConfig two = load(Map.of("HZ_BACKUP_COUNT", "2"));
+        assertEquals(2, two.hzBackupCount());
+        com.hazelcast.config.Config hz = es.ulpgc.piedata.worker.cluster.ClusterNode.config(two);
+        for (String map : List.of("tasks", "documents", "jobs", "index.postings", "index.bookterms",
+                "index.manifest", "index.deltas", "index.applied")) {
+            assertEquals(2, hz.getMapConfig(map).getBackupCount(), map);
+            assertEquals(0, hz.getMapConfig(map).getAsyncBackupCount(), map);
+        }
+        assertThrows(ConfigException.class, () -> load(Map.of("HZ_BACKUP_COUNT", "0")));
+        assertThrows(ConfigException.class, () -> load(Map.of("HZ_BACKUP_COUNT", "7")));
+    }
 }

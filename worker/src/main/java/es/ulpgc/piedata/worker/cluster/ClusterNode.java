@@ -68,23 +68,24 @@ public final class ClusterNode {
         join.getAutoDetectionConfig().setEnabled(false);
         join.getTcpIpConfig().setEnabled(true).setMembers(new ArrayList<>(c.hzMembers()));
 
-        // Coordination maps (docs/COORDINATION.md): one synchronous backup on another member, and
-        // after a split brain the most recently updated copy of an entry wins.
-        config.addMapConfig(coordinationMap("tasks")
+        // Coordination maps (docs/COORDINATION.md): hz.backup.count synchronous backups on other
+        // members (1 by default), and after a split brain the most recently updated copy wins.
+        int backups = c.hzBackupCount();
+        config.addMapConfig(coordinationMap("tasks", backups)
                 .addIndexConfig(new IndexConfig(IndexType.HASH, "state"))
                 .addIndexConfig(new IndexConfig(IndexType.HASH, "type"))
                 .addIndexConfig(new IndexConfig(IndexType.HASH, "jobId")));
-        config.addMapConfig(coordinationMap("documents"));
-        config.addMapConfig(coordinationMap("jobs"));
+        config.addMapConfig(coordinationMap("documents", backups));
+        config.addMapConfig(coordinationMap("jobs", backups));
 
         // Design B index (docs/INDEX.md §3). Postings in OBJECT format: EntryProcessors update a
         // term's postings in place instead of deserialising and re-serialising them every time.
-        config.addMapConfig(new MapConfig("index.postings").setBackupCount(1).setAsyncBackupCount(0)
+        config.addMapConfig(new MapConfig("index.postings").setBackupCount(backups).setAsyncBackupCount(0)
                 .setInMemoryFormat(InMemoryFormat.OBJECT));
-        config.addMapConfig(new MapConfig("index.bookterms").setBackupCount(1).setAsyncBackupCount(0));
-        config.addMapConfig(new MapConfig("index.manifest").setBackupCount(1).setAsyncBackupCount(0));
-        config.addMapConfig(new MapConfig("index.deltas").setBackupCount(1).setAsyncBackupCount(0));
-        config.addMapConfig(new MapConfig("index.applied").setBackupCount(1).setAsyncBackupCount(0));
+        config.addMapConfig(new MapConfig("index.bookterms").setBackupCount(backups).setAsyncBackupCount(0));
+        config.addMapConfig(new MapConfig("index.manifest").setBackupCount(backups).setAsyncBackupCount(0));
+        config.addMapConfig(new MapConfig("index.deltas").setBackupCount(backups).setAsyncBackupCount(0));
+        config.addMapConfig(new MapConfig("index.applied").setBackupCount(backups).setAsyncBackupCount(0));
 
         config.getMemberAttributeConfig()
                 .setAttribute(ATTR_NODE, c.nodeId())
@@ -94,9 +95,9 @@ public final class ClusterNode {
         return config;
     }
 
-    static MapConfig coordinationMap(String name) {
+    static MapConfig coordinationMap(String name, int backups) {
         return new MapConfig(name)
-                .setBackupCount(1)
+                .setBackupCount(backups)
                 .setAsyncBackupCount(0)
                 .setPerEntryStatsEnabled(true)   // needed by LatestUpdateMergePolicy
                 .setMergePolicyConfig(new MergePolicyConfig(LatestUpdateMergePolicy.class.getName(),
@@ -121,8 +122,9 @@ public final class ClusterNode {
                 LOG.warn("cluster member left: {} (members now {})", describe(e.getMember()), e.getMembers().size());
             }
         });
-        LOG.info("hazelcast member {} in cluster '{}' with {} member(s)",
-                hz.getCluster().getLocalMember().getAddress(), c.clusterName(), hz.getCluster().getMembers().size());
+        LOG.info("hazelcast member {} in cluster '{}' with {} member(s), {} backup(s) per map",
+                hz.getCluster().getLocalMember().getAddress(), c.clusterName(), hz.getCluster().getMembers().size(),
+                c.hzBackupCount());
         return hz;
     }
 

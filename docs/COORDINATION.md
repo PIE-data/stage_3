@@ -20,8 +20,9 @@ through a pull request approved by the affected owners. Replaces the Stage 2 `EV
 - Discovery: explicit TCP-IP member list `hz.members`; multicast disabled.
 - Member attributes: `node_id`, `worker_id`, `roles`, `http` (`host:port`), so any member can say
   which machine and process owns a partition or ran a task.
-- Default map settings: `backup-count=1` (synchronous): every entry exists on two members. With one
-  worker per machine the backup is on the other machine.
+- Map settings: `hz.backup.count` synchronous backups for every map (default 1: every entry exists
+  on two members; with one worker per machine the backup is on another machine). Set
+  `HZ_BACKUP_COUNT=2` on every worker of the cluster to survive two machines lost together (#7).
 
 ## 3. Tasks
 
@@ -131,8 +132,9 @@ report `safe`.
 
 With 2 members (2 PCs) there is no majority, so split-brain protection (quorum) cannot be enabled
 without stopping the cluster on any single loss. With 3 or more lab PCs a quorum (majority of
-members) can be enabled on the coordination maps, and `backup-count` must be raised to the number
-of concurrent losses tested (#7). The choice is recorded in the report (ARCHITECTURE.md §7).
+members) can be enabled on the coordination maps, and `hz.backup.count` must be raised to the
+number of concurrent losses tested (#7): `export HZ_BACKUP_COUNT=2` before `scripts/deploy.py start`
+on every PC (the workers inherit the variable; the value is logged at start-up). The choice is recorded in the report (ARCHITECTURE.md §7).
 
 ## 7. Evidence written to the logs
 
