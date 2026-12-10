@@ -21,8 +21,9 @@ Moving to the laboratory PCs changes only configuration (§3): `HZ_MEMBERS`, `AD
 
 ## 2. The laboratory PCs
 
-The professor decided (9 Dec 2026) that the cluster runs on the **laboratory PCs**, not on the
-students' laptops. Official measurements (#8), chaos tests (#7) and the video are recorded there.
+The cluster runs on the **laboratory PCs**. Official measurements (#8), chaos tests (#7) and the
+video are recorded there. Measured PCs and environment: `results/network/lab-pcs.md`; first
+5-node cluster and node stop/rejoin (10 Dec 2026): `results/network/2026-12-10-spike.txt`.
 
 Before the first session, find out and write in `results/network/lab-pcs.md`:
 
