@@ -65,9 +65,12 @@ final class Ingest {
         }
         String query = "manifest=" + manifest + (count == null ? "" : "&count=" + count);
         long t0 = System.nanoTime();
-        Http.Reply job = http.post(URI.create(admin + "/admin/jobs?" + query), runId + "-job");
+        // Creating ~1000 tasks with synchronous backups can take well over the 10 s used for polls.
+        Http slow = new Http(Duration.ofSeconds(300));
+        Http.Reply job = slow.post(URI.create(admin + "/admin/jobs?" + query), runId + "-job");
         if (job.status() != 201) {
-            throw new IllegalStateException("job answered " + job.status() + " " + job.body());
+            throw new IllegalStateException("job answered " + job.status() + " " + job.body()
+                    + (job.status() == Http.TIMEOUT ? " (timeout: the job may still be created, restart from an empty cluster)" : ""));
         }
         JsonObject j = JsonParser.parseString(job.body()).getAsJsonObject();
         long created = j.get("created").getAsLong();
