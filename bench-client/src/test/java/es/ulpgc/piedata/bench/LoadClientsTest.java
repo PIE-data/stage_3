@@ -251,4 +251,42 @@ class LoadClientsTest {
         IllegalArgumentException e = org.junit.jupiter.api.Assertions.assertThrows(IllegalArgumentException.class, a::rejectUnknown);
         assertTrue(e.getMessage().contains("concurency"));
     }
+
+    /** Fake cluster: 10 crawl tasks done 0.2 s after the job, 10 index tasks 0.4 s after, lag 0 at 0.6 s. */
+    @Test
+    void ingestMeasuresStoredAndIndexedDocumentsPerSecond() throws Exception {
+        java.util.concurrent.atomic.AtomicLong submitted = new java.util.concurrent.atomic.AtomicLong();
+        http.createContext("/admin/jobs", ex -> {
+            submitted.set(System.nanoTime());
+            assertEquals("manifest=1000&count=10", ex.getRequestURI().getQuery());
+            reply(ex, 201, "{\"job_id\":\"j\",\"requested\":10,\"created\":10}");
+        });
+        http.createContext("/admin/tasks/summary", ex -> {
+            long t = submitted.get();
+            long ms = t == 0 ? -1 : (System.nanoTime() - t) / 1_000_000;
+            String crawl = ms < 0 ? "{}" : ms < 200 ? "{\"PENDING\":10}" : "{\"DONE\":9,\"FAILED\":1}";
+            String index = ms < 200 ? "{}" : ms < 400 ? "{\"CLAIMED\":9}" : "{\"DONE\":9}";
+            int docs = ms < 200 ? 0 : 9;
+            reply(ex, 200, "{\"tasks\":{\"crawl\":" + crawl + ",\"index\":" + index + "},\"documents\":" + docs + "}");
+        });
+        http.createContext("/b1/status", ex -> {
+            long ms = (System.nanoTime() - submitted.get()) / 1_000_000;
+            reply(ex, 200, "{\"role_status\":{\"search\":{\"index\":{\"lag\":" + (ms < 600 ? 2 : 0) + ",\"max_lag\":1}}}}");
+        });
+        Path out = dir.resolve("ingest");
+        Ingest.run(new Args(new String[]{"--admin", httpBase(), "--count", "10", "--poll-ms", "100",
+                "--backends", httpBase() + "/b1", "--out", out.toString()}, 0));
+        JsonObject s = summary(out);
+        assertTrue(s.get("completed").getAsBoolean(), s.toString());
+        assertEquals(9, s.get("stored_documents").getAsLong());
+        assertEquals(1, s.get("crawl_failed").getAsLong());
+        assertEquals(9, s.get("indexed_documents").getAsLong());
+        double crawlMs = s.get("crawl_complete_ms").getAsDouble();
+        double indexMs = s.get("index_complete_ms").getAsDouble();
+        double lagMs = s.get("all_backends_lag0_ms").getAsDouble();
+        assertTrue(crawlMs >= 200 && indexMs >= 400 && lagMs >= 600 && crawlMs <= indexMs, s.toString());
+        assertTrue(s.get("indexing_docs_per_s").getAsDouble() > 0);
+        assertTrue(Files.readAllLines(out.resolve("timeline.csv")).size() > 3);
+        assertEquals(2, Ingest.maxLag("{\"lag\":2,\"max_lag\":5}"));
+    }
 }

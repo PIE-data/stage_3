@@ -13,6 +13,8 @@ import java.util.Map;
  *               [--timeout 30] [--expected FILE]
  *   ramp        --url URL --queries FILE [--steps 1,2,4,8,16,32,64] [--warmup 5] [--step-duration 30]
  *               [--max-error-rate 0.01] [--max-p95-ms 1000] [--min-gain 0.05] [--timeout 10] [--expected FILE]
+ *   ingest      --admin URL [--manifest 1000] [--count all] [--backends URL,URL] [--poll-ms 1000]
+ *               [--timeout 3600]
  *   freshness   --admin URL (--backends URL,URL | --consul URL [--service pie-worker] [--tag search]) --probes FILE
  *               [--n all] [--poll-ms 50] [--timeout 300]
  *   verify      --url URL --expected FILE [--limit 10]
@@ -20,7 +22,7 @@ import java.util.Map;
  *   probes      --datamart FILE --books FILE --out FILE [--n all]
  *   queries     --datamart FILE --out FILE [--n 300] [--seed 42] [--min-df 2]
  *   aggregate   --runs DIR --out FILE.csv
- * every measuring command (search, ramp, freshness, verify) also takes --out DIR (results folder),
+ * every measuring command (search, ramp, ingest, freshness, verify) also takes --out DIR (results folder),
  * [--label NAME] and [--run-id ID]; it writes summary.json and adds a row to runs.csv next to DIR
  * </pre>
  */
@@ -40,6 +42,7 @@ public final class BenchApp {
             result = switch (argv[0]) {
                 case "search" -> SearchLoad.run(args);
                 case "ramp" -> Ramp.run(args);
+                case "ingest" -> Ingest.run(args);
                 case "freshness" -> Freshness.run(args);
                 case "verify" -> Equivalence.verify(args);
                 case "capture" -> Equivalence.capture(args);
@@ -59,6 +62,6 @@ public final class BenchApp {
     }
 
     private static void usage() {
-        System.err.println("usage: java -jar bench-client.jar search|ramp|freshness|verify|capture|probes|queries|aggregate --name value ...");
+        System.err.println("usage: java -jar bench-client.jar search|ramp|ingest|freshness|verify|capture|probes|queries|aggregate --name value ...");
     }
 }
