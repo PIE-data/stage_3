@@ -1,0 +1,46 @@
+2026/12/10 10:10:50 [notice] 1314#1314: signal 1 (SIGHUP) received from 1302, reconfiguring
+2026/12/10 10:10:50 [notice] 1314#1314: reconfiguring
+2026/12/10 10:10:50 [notice] 1314#1314: using the "epoll" event method
+2026/12/10 10:10:50 [notice] 1314#1314: start worker processes
+2026/12/10 10:10:50 [notice] 1314#1314: start worker process 2535
+2026/12/10 10:10:51 [notice] 1315#1315: gracefully shutting down
+2026/12/10 10:10:51 [notice] 1315#1315: exiting
+2026/12/10 10:10:51 [notice] 1315#1315: exit
+2026/12/10 10:10:51 [notice] 1314#1314: signal 17 (SIGCHLD) received from 1315
+2026/12/10 10:10:51 [notice] 1314#1314: worker process 1315 exited with code 0
+2026/12/10 10:10:51 [notice] 1314#1314: signal 29 (SIGIO) received
+2026/12/10 10:10:52 [error] 2535#2535: *85 connect() failed (111: Connection refused) while connecting to upstream, client: 127.0.0.1, server: _, request: "GET /api/search?q=sea HTTP/1.1", upstream: "http://127.0.0.1:47663/search?q=sea", host: "127.0.0.1:8080"
+2026/12/10 10:10:52 [warn] 2535#2535: *85 upstream server temporarily disabled while connecting to upstream, client: 127.0.0.1, server: _, request: "GET /api/search?q=sea HTTP/1.1", upstream: "http://127.0.0.1:47663/search?q=sea", host: "127.0.0.1:8080"
+2026/12/10 10:10:52 [notice] 1314#1314: signal 1 (SIGHUP) received from 1302, reconfiguring
+2026/12/10 10:10:52 [notice] 1314#1314: reconfiguring
+2026/12/10 10:10:52 [notice] 1314#1314: using the "epoll" event method
+2026/12/10 10:10:52 [notice] 1314#1314: start worker processes
+2026/12/10 10:10:52 [notice] 1314#1314: start worker process 2561
+2026/12/10 10:10:53 [notice] 2535#2535: gracefully shutting down
+2026/12/10 10:10:53 [notice] 2535#2535: exiting
+2026/12/10 10:10:53 [notice] 2535#2535: exit
+2026/12/10 10:10:53 [notice] 1314#1314: signal 17 (SIGCHLD) received from 2535
+2026/12/10 10:10:53 [notice] 1314#1314: worker process 2535 exited with code 0
+2026/12/10 10:10:53 [notice] 1314#1314: signal 29 (SIGIO) received
+2026/12/10 10:11:03 [notice] 1314#1314: signal 1 (SIGHUP) received from 1302, reconfiguring
+2026/12/10 10:11:03 [notice] 1314#1314: reconfiguring
+2026/12/10 10:11:03 [notice] 1314#1314: using the "epoll" event method
+2026/12/10 10:11:03 [notice] 1314#1314: start worker processes
+2026/12/10 10:11:03 [notice] 1314#1314: start worker process 2682
+2026/12/10 10:11:03 [notice] 2561#2561: gracefully shutting down
+2026/12/10 10:11:03 [notice] 2561#2561: exiting
+2026/12/10 10:11:03 [notice] 2561#2561: exit
+2026/12/10 10:11:03 [notice] 1314#1314: signal 17 (SIGCHLD) received from 2561
+2026/12/10 10:11:03 [notice] 1314#1314: worker process 2561 exited with code 0
+2026/12/10 10:11:03 [notice] 1314#1314: signal 29 (SIGIO) received
+2026/12/10 10:11:05 [notice] 1314#1314: signal 1 (SIGHUP) received from 1302, reconfiguring
+2026/12/10 10:11:05 [notice] 1314#1314: reconfiguring
+2026/12/10 10:11:05 [notice] 1314#1314: using the "epoll" event method
+2026/12/10 10:11:05 [notice] 1314#1314: start worker processes
+2026/12/10 10:11:05 [notice] 1314#1314: start worker process 2692
+2026/12/10 10:11:05 [notice] 2682#2682: gracefully shutting down
+2026/12/10 10:11:05 [notice] 2682#2682: exiting
+2026/12/10 10:11:05 [notice] 2682#2682: exit
+2026/12/10 10:11:05 [notice] 1314#1314: signal 17 (SIGCHLD) received from 2682
+2026/12/10 10:11:05 [notice] 1314#1314: worker process 2682 exited with code 0
+2026/12/10 10:11:05 [notice] 1314#1314: signal 29 (SIGIO) received

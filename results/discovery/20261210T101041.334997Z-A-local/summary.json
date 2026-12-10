@@ -1,0 +1,16 @@
+{
+  "join_to_passing_s": 7.042760819999955,
+  "join_to_configured_s": 7.411004754999965,
+  "join_to_served_s": 8.071474926999997,
+  "kill_to_not_passing_s": 1.0959127560000184,
+  "kill_to_removed_configuration_s": 1.3994326000000115,
+  "restart_to_served_s": 7.5605927709999605,
+  "sampled_query_status_counts_before_cleanup": {
+    "200": 87
+  },
+  "scope": "single-machine development with the existing index state",
+  "sampled_query_status_counts": {
+    "200": 88
+  },
+  "cleanup_verified": true
+}

@@ -12,8 +12,8 @@ count=${#WORKER_ROLES_LIST[@]}
 for ((i = 1; i <= count; i++)); do
     port=$((HTTP_BASE_PORT + (i - 1) * PORT_STEP))
     url="http://127.0.0.1:$port"
-    ready="$(curl -s -o /dev/null -w '%{http_code}' "$url/health/ready" || true)"
-    status="$(curl -fsS "$url/status" 2>/dev/null || true)"
+    ready="$(curl --connect-timeout 1 --max-time 2 -s -o /dev/null -w '%{http_code}' "$url/health/ready" || true)"
+    status="$(curl --connect-timeout 1 --max-time 2 -fsS "$url/status" 2>/dev/null || true)"
     if [[ -z "$status" ]]; then
         echo "worker-$i  $url  DOWN"
         continue

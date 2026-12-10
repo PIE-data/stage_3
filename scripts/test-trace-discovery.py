@@ -4,13 +4,34 @@
 from copy import deepcopy
 from pathlib import Path
 import runpy
+import subprocess
+import sys
+import tempfile
 import unittest
+from unittest.mock import patch
 
 
-baseline_restored = runpy.run_path(str(Path(__file__).with_name("trace-discovery.py")))["baseline_restored"]
+trace = runpy.run_path(str(Path(__file__).with_name("trace-discovery.py")))
+baseline_restored = trace["baseline_restored"]
+active_gateway = trace["active_gateway"]
 
 
 class BaselineRestoredTest(unittest.TestCase):
+    def test_discovers_gateway_started_by_local_deployment(self):
+        with tempfile.TemporaryDirectory() as temporary:
+            home = Path(temporary)
+            runtime = home / "s3-cluster/local-a-andrea/gateway/current"
+            runtime.mkdir(parents=True)
+            process = subprocess.Popen([sys.executable, "-c", "import time; time.sleep(20)",
+                                        str(runtime), "nginx"])
+            try:
+                (runtime / "nginx.pid").write_text(str(process.pid))
+                with patch.object(Path, "home", return_value=home):
+                    self.assertEqual(runtime, active_gateway())
+            finally:
+                process.terminate()
+                process.wait(timeout=3)
+
     def setUp(self):
         self.members = [
             {"worker_id": "one", "http": "127.0.0.1:7111", "roles": "index,search"},
