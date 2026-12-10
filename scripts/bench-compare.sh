@@ -70,6 +70,17 @@ print(f"  open tasks: {busy}, failed: {failed}", file=sys.stderr)
 sys.exit(0 if busy == 0 else 1)'; do sleep 10; done
 fi
 
+# Design A: a DONE index task is published as a delta; each search worker applies it a moment
+# later. Wait until every listed backend reports lag 0, so verify does not see a half-applied index.
+if [ -n "${BACKENDS:-}" ]; then
+  for b in ${BACKENDS//,/ }; do
+    until curl -fsS "$b/status" | python3 -c '
+import re, sys
+lags = [int(x) for x in re.findall(r"\"lag\":\s*(\d+)", sys.stdin.read())]
+sys.exit(0 if all(l == 0 for l in lags) else 1)'; do echo "  waiting for $b to apply the last deltas..."; sleep 2; done
+  done
+fi
+
 # 3. Query equivalence before speed: stop if this deployment does not answer like the reference.
 bench verify --url "$URL" --expected "$EXPECTED" --out "$OUT/verify" --label "$DESIGN-$CONFIG-verify"
 different=$(grep -o '"different": [0-9]*' "$OUT/verify/summary.json" | grep -o '[0-9]*$')
