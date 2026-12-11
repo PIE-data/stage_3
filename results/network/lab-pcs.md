@@ -84,7 +84,7 @@ On 11 Dec the cluster ran on five other PCs of the same laboratory. The PCs were
 | lab-pc-109 | PC-1509 | 10.22.146.109 | gateway, corpus mirror, load client, Consul server, worker |
 | lab-pc-108 | PC-1508 | 10.22.146.108 | Consul server, worker |
 | lab-pc-107 | PC-1507 | 10.22.146.107 | Consul server, worker |
-| lab-pc-106 | PC-1506 | 10.22.146.106 | Consul client, worker |
+| lab-pc-106 | not recorded | 10.22.146.106 | Consul client, worker |
 | lab-pc-105 | PC-1505 | 10.22.146.105 | Consul client, worker (node-loss target) |
 
 - Hardware and software, checked on each PC: Intel Core i7-9700 @ 3.00 GHz (8 cores, 8 threads),
@@ -106,4 +106,10 @@ On 11 Dec the cluster ran on five other PCs of the same laboratory. The PCs were
   again after any stop/start on lab-pc-109.
 - The start-order problem described below happened again for design B (lab-pc-109, lab-pc-108)
   and design A (lab-pc-109, lab-pc-108); the same stop/start procedure fixed it.
-  Evidence: `results/network/2026-12-11-deploy-B.txt`, `results/network/2026-12-11-deploy-A.txt`.
+  Evidence: `results/network/2026-12-11-deploy-B.txt` (the design A evidence file was lost, see below).
+- The lab PCs erase everything at shutdown. On 11 Dec they were switched off at about 17:55 before
+  the raw files of the design B node-loss runs, the design A deploy evidence and the design A
+  benchmark (still running) had been copied off lab-pc-109. Only what had been copied before is
+  in the repository; the node-loss values in `results/lab/2026-12-11-chaos-B-fix.md` were recorded
+  from the terminal output during the runs. From now on every archive is copied off the PCs right
+  after each step.
