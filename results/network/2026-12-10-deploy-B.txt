@@ -1,0 +1,17 @@
+Thu Dec 10 16:59:31 UTC 2026
+Node          Address            Status  Type    Build   Protocol  DC   Partition  Segment
+s3-lab-pc-69  10.22.146.69:8301  alive   server  1.21.5  2         dc1  default    <all>
+s3-lab-pc-70  10.22.146.70:8301  alive   server  1.21.5  2         dc1  default    <all>
+s3-lab-pc-73  10.22.146.73:8301  alive   server  1.21.5  2         dc1  default    <all>
+s3-lab-pc-71  10.22.146.71:8301  alive   client  1.21.5  2         dc1  default    <default>
+s3-lab-pc-72  10.22.146.72:8301  alive   client  1.21.5  2         dc1  default    <default>
+10.22.146.69:7101        ready=200 node=lab-pc-69 worker=1ce344c9 roles=crawl,index,search members=5 safe=True clock_offset_ms=+93 (rtt 23 ms)
+10.22.146.70:7101        ready=200 node=lab-pc-70 worker=c01839a4 roles=crawl,index,search members=5 safe=True clock_offset_ms=-108 (rtt 12 ms)
+10.22.146.71:7101        ready=200 node=lab-pc-71 worker=5643ebe4 roles=crawl,index,search members=5 safe=True clock_offset_ms=+51 (rtt 11 ms)
+10.22.146.72:7101        ready=200 node=lab-pc-72 worker=dc594269 roles=crawl,index,search members=5 safe=True clock_offset_ms=-12 (rtt 10 ms)
+10.22.146.73:7101        ready=200 node=lab-pc-73 worker=66b9f836 roles=crawl,index,search members=5 safe=True clock_offset_ms=-7 (rtt 13 ms)
+  10.22.146.69:7101: lab-pc-69/1ce344c9, lab-pc-70/c01839a4, lab-pc-71/5643ebe4, lab-pc-72/dc594269, lab-pc-73/66b9f836
+  10.22.146.70:7101: lab-pc-69/1ce344c9, lab-pc-70/c01839a4, lab-pc-71/5643ebe4, lab-pc-72/dc594269, lab-pc-73/66b9f836
+  10.22.146.71:7101: lab-pc-69/1ce344c9, lab-pc-70/c01839a4, lab-pc-71/5643ebe4, lab-pc-72/dc594269, lab-pc-73/66b9f836
+  10.22.146.72:7101: lab-pc-69/1ce344c9, lab-pc-70/c01839a4, lab-pc-71/5643ebe4, lab-pc-72/dc594269, lab-pc-73/66b9f836
+  10.22.146.73:7101: lab-pc-69/1ce344c9, lab-pc-70/c01839a4, lab-pc-71/5643ebe4, lab-pc-72/dc594269, lab-pc-73/66b9f836

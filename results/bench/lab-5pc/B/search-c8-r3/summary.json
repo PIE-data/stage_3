@@ -1,0 +1,66 @@
+{
+  "run_id": "B-lab-5pc-search-c8-20261210-165358-5f4a",
+  "kind": "search",
+  "label": "B-lab-5pc-search-c8",
+  "started_at": "2026-12-10T16:53:58Z",
+  "options": {
+    "url": "http://10.22.146.73:8080/api",
+    "queries": "bench/queries-tier1000.txt",
+    "concurrency": "8",
+    "warmup": "5",
+    "duration": "30",
+    "limit": "10",
+    "timeout": "30",
+    "expected": "results/bench/expected-tier1000.tsv",
+    "out": "results/bench/lab-5pc/B/search-c8-r3",
+    "label": "B-lab-5pc-search-c8",
+    "run-id": "B-lab-5pc-search-c8-20261210-165358-5f4a"
+  },
+  "client_host": {
+    "cpus": 8,
+    "client_max_heap_mb": 1970,
+    "os": "Linux 6.6.87.2-microsoft-standard-WSL2",
+    "java": "17.0.21.1+2"
+  },
+  "queries": 300,
+  "verified": true,
+  "concurrency": 8,
+  "measured_s": 30,
+  "requests": 103074,
+  "errors": 0,
+  "timeouts": 0,
+  "error_rate": 0.0,
+  "throughput_qps": 3435.8,
+  "latency_ms": {
+    "n": 103074,
+    "mean": 2.31,
+    "sd": 0.73,
+    "min": 0.85,
+    "p50": 2.29,
+    "p90": 2.89,
+    "p95": 3.15,
+    "p99": 4.07,
+    "max": 23.14
+  },
+  "checked_results": 103074,
+  "wrong_results": 0,
+  "empty_results": 23366,
+  "results_total": {
+    "n": 103074,
+    "mean": 26.6,
+    "sd": 76.83,
+    "min": 0.0,
+    "p50": 3.0,
+    "p90": 79.0,
+    "p95": 139.0,
+    "p99": 463.0,
+    "max": 701.0
+  },
+  "served_by": {
+    "lab-pc-69/1ce344c9-bd73-4306-ab53-739e99d6a3dd": 20615,
+    "lab-pc-70/c01839a4-c037-46dd-9878-9235d8881eb7": 20615,
+    "lab-pc-71/5643ebe4-f91f-4a97-9fa6-1f37ed9d0893": 20615,
+    "lab-pc-72/dc594269-17ea-44ba-8b78-0b856242bdcd": 20614,
+    "lab-pc-73/66b9f836-6063-45d3-a876-b67e5bf3e654": 20615
+  }
+}
