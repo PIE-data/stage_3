@@ -1,0 +1,23 @@
+Fri Dec 11 16:50:33 UTC 2026
+Node           Address             Status  Type    Build   Protocol  DC   Partition  Segment
+s3-lab-pc-107  10.22.146.107:8301  alive   server  1.21.5  2         dc1  default    <all>
+s3-lab-pc-108  10.22.146.108:8301  alive   server  1.21.5  2         dc1  default    <all>
+s3-lab-pc-109  10.22.146.109:8301  alive   server  1.21.5  2         dc1  default    <all>
+s3-lab-pc-105  10.22.146.105:8301  alive   client  1.21.5  2         dc1  default    <default>
+s3-lab-pc-106  10.22.146.106:8301  alive   client  1.21.5  2         dc1  default    <default>
+10.22.146.109:7101       ready=200 node=lab-pc-109 worker=a30560c7 roles=crawl,index,search members=5 safe=True clock_offset_ms=-4 (rtt 26 ms)
+10.22.146.108:7101       ready=200 node=lab-pc-108 worker=7de90eed roles=crawl,index,search members=5 safe=True clock_offset_ms=-694 (rtt 13 ms)
+10.22.146.107:7101       ready=200 node=lab-pc-107 worker=a51df689 roles=crawl,index,search members=5 safe=True clock_offset_ms=-221 (rtt 12 ms)
+10.22.146.106:7101       ready=200 node=lab-pc-106 worker=f03e1176 roles=crawl,index,search members=5 safe=True clock_offset_ms=-231 (rtt 15 ms)
+10.22.146.105:7101       ready=200 node=lab-pc-105 worker=c2b49f4e roles=crawl,index,search members=5 safe=True clock_offset_ms=-563 (rtt 15 ms)
+  10.22.146.109:7101: lab-pc-105/c2b49f4e, lab-pc-106/f03e1176, lab-pc-107/a51df689, lab-pc-108/7de90eed, lab-pc-109/a30560c7
+  10.22.146.108:7101: lab-pc-105/c2b49f4e, lab-pc-106/f03e1176, lab-pc-107/a51df689, lab-pc-108/7de90eed, lab-pc-109/a30560c7
+  10.22.146.107:7101: lab-pc-105/c2b49f4e, lab-pc-106/f03e1176, lab-pc-107/a51df689, lab-pc-108/7de90eed, lab-pc-109/a30560c7
+  10.22.146.106:7101: lab-pc-105/c2b49f4e, lab-pc-106/f03e1176, lab-pc-107/a51df689, lab-pc-108/7de90eed, lab-pc-109/a30560c7
+  10.22.146.105:7101: lab-pc-105/c2b49f4e, lab-pc-106/f03e1176, lab-pc-107/a51df689, lab-pc-108/7de90eed, lab-pc-109/a30560c7
+{"tasks":{"crawl":{"DONE":1000},"index":{"DONE":1000}},"documents":1000}
+state: running (pid 1163)
+health: {"status":"UP","service":"corpus-mirror"}
+requests_by_status: {200: 1000, 404: 1}
+unique_200_books: 1000
+duplicate_200_books: 0
