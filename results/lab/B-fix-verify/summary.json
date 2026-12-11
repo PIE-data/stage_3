@@ -1,0 +1,23 @@
+{
+  "run_id": "B-fix-verify-20261211-164904-fde1",
+  "kind": "verify",
+  "label": "B-fix-verify",
+  "started_at": "2026-12-11T16:49:04Z",
+  "options": {
+    "url": "http://10.22.146.109:8080/api",
+    "expected": "results/bench/expected-tier1000.tsv",
+    "limit": "10",
+    "out": "results/lab/B-fix-verify",
+    "label": "B-fix-verify",
+    "run-id": "B-fix-verify-20261211-164904-fde1"
+  },
+  "client_host": {
+    "cpus": 8,
+    "client_max_heap_mb": 1970,
+    "os": "Linux 6.6.87.2-microsoft-standard-WSL2",
+    "java": "17.0.21.1+2"
+  },
+  "queries": 300,
+  "identical": 300,
+  "different": 0
+}
