@@ -73,3 +73,37 @@ of the five PCs this happened every time. Procedure that worked:
 3. `check-cluster.sh` from lab-pc-73; on every PC still `DOWN`, run `deploy.py stop` and
    `deploy.py start` again (Consul now has a leader). On a Consul server PC it may take two tries.
 4. `deploy.py gateway-start` on lab-pc-73.
+
+## Second PC set (11 Dec 2026)
+
+On 11 Dec the cluster ran on five other PCs of the same laboratory. The PCs were clean (no
+`.wslconfig`, no Java, no repository), so the set-up above was repeated on each of them.
+
+| Node id | Host name | IPv4 (LAN) | Role |
+|---|---|---|---|
+| lab-pc-109 | PC-1509 | 10.22.146.109 | gateway, corpus mirror, load client, Consul server, worker |
+| lab-pc-108 | PC-1508 | 10.22.146.108 | Consul server, worker |
+| lab-pc-107 | PC-1507 | 10.22.146.107 | Consul server, worker |
+| lab-pc-106 | PC-1506 | 10.22.146.106 | Consul client, worker |
+| lab-pc-105 | PC-1505 | 10.22.146.105 | Consul client, worker (node-loss target) |
+
+- Hardware and software, checked on each PC: Intel Core i7-9700 @ 3.00 GHz (8 cores, 8 threads),
+  15.9 GB RAM on Windows, 8 vCPUs and 7.7 GiB visible to WSL, Windows 11 build 26200, Ubuntu
+  24.04.4 LTS on WSL2 (kernel 6.6.87.2), Temurin 17.0.21.1, Consul 1.21.5, Consul Template
+  0.43.1, nginx 1.31.11. Same hardware as the 10 Dec set.
+- `~/hosts.json`: `{"lab-pc-109": "10.22.146.109", "lab-pc-108": "10.22.146.108",
+  "lab-pc-107": "10.22.146.107", "lab-pc-106": "10.22.146.106", "lab-pc-105": "10.22.146.105"}`;
+  `CRAWL_SOURCE_URL=http://10.22.146.109:8081`.
+- Maven is not available in WSL: `worker.jar` and `bench-client.jar` are the lab-kit jars built
+  from `edd3b60` (`worker.jar` 41,061,412 bytes, SHA-256 `f3cc545f6f89c902...2ca1`, the same on all
+  five PCs).
+- nginx installed with micromamba (`~/bin/micromamba create -p ~/nginx-env -c conda-forge nginx`)
+  because conda failed again.
+- Clock offsets reported by `check-cluster.sh` (relative to lab-pc-109) went up to −738 ms
+  (lab-pc-108) and −614 ms (lab-pc-105), above the ±500 ms target; without administrator rights
+  they could not be corrected. Timings in the chaos runs use lab-pc-109 as the reference clock.
+- `deploy.py stop` on the gateway node also stops the gateway: run `deploy.py gateway-start`
+  again after any stop/start on lab-pc-109.
+- The start-order problem described below happened again for design B (lab-pc-109, lab-pc-108)
+  and design A (lab-pc-109, lab-pc-108); the same stop/start procedure fixed it.
+  Evidence: `results/network/2026-12-11-deploy-B.txt`, `results/network/2026-12-11-deploy-A.txt`.
