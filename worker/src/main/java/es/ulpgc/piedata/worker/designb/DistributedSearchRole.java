@@ -27,7 +27,7 @@ public final class DistributedSearchRole implements RoleRunner {
     private static final Logger LOG = LoggerFactory.getLogger(DistributedSearchRole.class);
     public static final String INDEX_VERSION_HEADER = "X-Index-Version";
 
-    private HazelcastInstance hz;
+    private volatile HazelcastInstance hz;
     private DistributedIndex index;
     private DistributedSearch search;
     private final AtomicLong queries = new AtomicLong();
@@ -63,7 +63,8 @@ public final class DistributedSearchRole implements RoleRunner {
             String term = c.queryParam("term");
             if (term != null && !term.isBlank()) {
                 body.put("term", term);
-                body.put("term_owner", String.valueOf(index.ownerOf(term).getAddress()));
+                var owner = index.ownerOf(term);
+                body.put("term_owner", owner == null ? "unassigned" : String.valueOf(owner.getAddress()));
             }
             c.result(Json.write(body));
         });
@@ -84,16 +85,16 @@ public final class DistributedSearchRole implements RoleRunner {
     }
 
     /**
-     * Ready when no partition is migrating: during a migration some terms could be read from a
-     * member that is just receiving them (docs/INDEX.md §3.4).
+     * Ready as soon as this member's Hazelcast lifecycle is running (docs/INDEX.md §3.4).
+     * Partition migration is intentionally not gated here: {@code isClusterSafe()} is cluster-wide,
+     * so gating readiness on it marks every worker NOT_READY simultaneously when a member joins
+     * and empties the gateway upstream; {@code IMap} reads retry atomically during migration and
+     * migration state remains visible in {@code /status} ({@code cluster.safe}).
      */
     @Override
     public Optional<String> notReadyReason() {
         if (hz == null || !hz.getLifecycleService().isRunning()) {
             return Optional.of("not started");
-        }
-        if (!hz.getPartitionService().isClusterSafe()) {
-            return Optional.of("index partitions migrating");
         }
         return Optional.empty();
     }

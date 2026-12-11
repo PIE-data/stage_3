@@ -1,5 +1,6 @@
 package es.ulpgc.piedata.worker.designb;
 
+import com.hazelcast.cluster.Member;
 import es.ulpgc.piedata.common.datamart.CanonicalExport;
 import es.ulpgc.piedata.common.text.Tokenizer;
 import es.ulpgc.piedata.search.SearchRequest;
@@ -48,7 +49,8 @@ public final class DistributedSearch {
 
         Map<String, String> owners = new LinkedHashMap<>();
         for (String t : terms) {
-            owners.put(t, String.valueOf(index.ownerOf(t).getAddress()));
+            Member owner = index.ownerOf(t);
+            owners.put(t, owner == null ? "unassigned" : String.valueOf(owner.getAddress()));
         }
         List<SearchService.BookHit> hits = terms.isEmpty() || n == 0 ? List.of() : match(request, terms, n);
 

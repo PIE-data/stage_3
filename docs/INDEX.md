@@ -105,15 +105,32 @@ returns the version in the `X-Index-Version` header.
 
 ### 3.4 Readiness
 
-The search role of design B is ready only when `PartitionService.isClusterSafe()` is true (no
-partition migrating, every backup in place).
+The search role of design B is ready as soon as its Hazelcast member is running
+(`hz.getLifecycleService().isRunning()`); it does **not** gate `/health/ready` on
+`PartitionService.isClusterSafe()`.
+
+- **Why:** `isClusterSafe()` is a cluster-wide state that turns `false` on every member during
+  partition migration (for example, when a killed worker rejoins). Gating readiness on it causes
+  Consul to mark every backend critical at the same time and Consul Template to render an empty
+  gateway upstream (`503` for the entire 3–4 s migration window).
+- **Why searching during migration is safe:** `IMap` reads (`index.postings`, `index.manifest`)
+  always route to the current partition owner and ownership transfer is atomic (Hazelcast retries
+  reads transparently if a partition is migrating); `index.visible` is configured with synchronous
+  fill-up (`asyncFillup=false`) so a newly joined member loads the full visible-book table before
+  serving queries; and a book becomes visible only after full indexing (`index.visible`), so a
+  search during migration cannot return a partial answer.
+- **Observability:** partition-migration and backup state remain exposed in `/status`
+  (`cluster.safe`) and `/internal/index/partitions` (`cluster_safe`) for healthy-baseline checks
+  before fault tests (COORDINATION.md §6).
 
 ### 3.5 Verification (tests)
 
 `DesignBClusterTest`: on a two-member cluster the canonical export of the 20 golden books equals
 `spec/golden/expected.sha256`, every query of the Stage 1 query sets and of a set of filtered
 queries returns exactly the Stage 2 SQLite JSON in both modes, re-indexing a book changes nothing,
-and the whole index survives the crash of one member.
+the whole index survives the crash of one member, and continuous HTTP searches (and `/health/ready`
+probes) against the golden index while a third member joins and triggers partition migration return
+0 errors, 0 `NOT_READY` responses, and 0 answers differing from Stage 2.
 
 ## 4. What #8 compares
 

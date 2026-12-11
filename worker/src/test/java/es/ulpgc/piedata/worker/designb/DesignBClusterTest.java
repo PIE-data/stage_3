@@ -1,5 +1,8 @@
 package es.ulpgc.piedata.worker.designb;
 
+import com.hazelcast.partition.MigrationListener;
+import com.hazelcast.partition.MigrationState;
+import com.hazelcast.partition.ReplicaMigrationEvent;
 import es.ulpgc.piedata.common.config.AppConfig;
 import es.ulpgc.piedata.common.datamart.BookIndexer;
 import es.ulpgc.piedata.common.datamart.Datamart;
@@ -38,6 +41,9 @@ import java.util.List;
 import java.util.Map;
 import java.util.Properties;
 import java.util.Set;
+import java.util.concurrent.CopyOnWriteArrayList;
+import java.util.concurrent.atomic.AtomicBoolean;
+import java.util.concurrent.atomic.AtomicInteger;
 import java.util.function.BooleanSupplier;
 import java.util.zip.GZIPInputStream;
 
@@ -234,6 +240,184 @@ class DesignBClusterTest {
         await("B alone and safe", () -> b.hazelcast().getCluster().getMembers().size() == 1
                 && b.hazelcast().getPartitionService().isClusterSafe());
         assertEquals(expectedSha256(), export(onB), "backups promoted: the whole index survives on B");
+    }
+
+    @Test
+    void continuousQueriesAndReadinessSurvivePartitionMigrationWhenThirdWorkerJoins() throws Exception {
+        List<Worker> ws = twoSafeWorkers();
+        Worker a = ws.get(0);
+        Worker b = ws.get(1);
+        DistributedIndex onA = new DistributedIndex(a.hazelcast());
+        DistributedIndex onB = new DistributedIndex(b.hazelcast());
+        List<IndexedBook> books = goldenBooks();
+        for (IndexedBook book : books) {
+            onA.publish(book, "node-wa", "wa");
+        }
+        await("20 books visible on A and B", () -> onA.visibleBooks() == books.size() && onB.visibleBooks() == books.size());
+        await("2-member cluster safe", () -> a.hazelcast().getPartitionService().isClusterSafe()
+                && b.hazelcast().getPartitionService().isClusterSafe());
+
+        // Reference answers from the Stage 2 SQLite oracle for the golden index.
+        Path stage2 = dir.resolve("stage2-migration");
+        try (Datamart d = Datamart.open(Datamart.defaultFile(stage2))) {
+            d.writeAll(books);
+        }
+        SearchService oracle = new SearchService(stage2);
+        List<String> queryPaths = new ArrayList<>();
+        List<String> expectedBodies = new ArrayList<>();
+        for (SearchRequest r : requests().subList(0, 20)) {
+            queryPaths.add(toSearchPath(r));
+            expectedBodies.add(Json.write(oracle.search(r)));
+        }
+        // Also include high-hit queries built directly from the golden books.
+        for (IndexedBook book : books.subList(0, 3)) {
+            List<String> top = topTerms(book, 2);
+            SearchRequest single = SearchRequest.parse(top.get(0), null, null, null, null, "20");
+            queryPaths.add(toSearchPath(single));
+            expectedBodies.add(Json.write(oracle.search(single)));
+            SearchRequest pair = SearchRequest.parse(top.get(0) + " " + top.get(1), null, null, null, null, "20");
+            queryPaths.add(toSearchPath(pair));
+            expectedBodies.add(Json.write(oracle.search(pair)));
+        }
+
+        AtomicBoolean stop = new AtomicBoolean(false);
+        AtomicInteger completed = new AtomicInteger();
+        AtomicInteger migrationsCompleted = new AtomicInteger();
+        AtomicInteger queriesDuringMigration = new AtomicInteger();
+        AtomicBoolean migrating = new AtomicBoolean(false);
+        List<String> mismatches = new CopyOnWriteArrayList<>();
+        List<String> errors = new CopyOnWriteArrayList<>();
+        List<String> notReady = new CopyOnWriteArrayList<>();
+        List<Worker> targets = List.of(a, b);
+
+        MigrationListener listener = new MigrationListener() {
+            @Override
+            public void migrationStarted(MigrationState state) {
+                migrating.set(true);
+            }
+
+            @Override
+            public void migrationFinished(MigrationState state) {
+                migrating.set(false);
+            }
+
+            @Override
+            public void replicaMigrationCompleted(ReplicaMigrationEvent event) {
+                migrationsCompleted.incrementAndGet();
+            }
+
+            @Override
+            public void replicaMigrationFailed(ReplicaMigrationEvent event) {
+            }
+        };
+        a.hazelcast().getPartitionService().addMigrationListener(listener);
+
+        Thread querier = new Thread(() -> {
+            int i = 0;
+            while (!stop.get()) {
+                Worker target = targets.get(i % targets.size());
+                int qi = i % queryPaths.size();
+                boolean inMigration = migrating.get();
+                try {
+                    HttpResponse<String> ready = CLIENT.send(
+                            HttpRequest.newBuilder(URI.create("http://127.0.0.1:" + target.httpPort() + "/health/ready"))
+                                    .timeout(Duration.ofSeconds(5)).build(),
+                            HttpResponse.BodyHandlers.ofString());
+                    if (ready.statusCode() != 200) {
+                        notReady.add("port=" + target.httpPort() + " status=" + ready.statusCode() + " body=" + ready.body());
+                    }
+
+                    HttpResponse<String> resp = CLIENT.send(
+                            HttpRequest.newBuilder(URI.create("http://127.0.0.1:" + target.httpPort() + queryPaths.get(qi)))
+                                    .timeout(Duration.ofSeconds(10)).build(),
+                            HttpResponse.BodyHandlers.ofString());
+                    if (resp.statusCode() != 200) {
+                        errors.add("port=" + target.httpPort() + " path=" + queryPaths.get(qi)
+                                + " status=" + resp.statusCode() + " body=" + resp.body());
+                    } else if (!expectedBodies.get(qi).equals(resp.body())) {
+                        mismatches.add("port=" + target.httpPort() + " path=" + queryPaths.get(qi)
+                                + " expected=" + expectedBodies.get(qi) + " actual=" + resp.body());
+                    }
+                    completed.incrementAndGet();
+                    if (inMigration) {
+                        queriesDuringMigration.incrementAndGet();
+                    }
+                } catch (Exception e) {
+                    errors.add("port=" + target.httpPort() + " path=" + queryPaths.get(qi) + " ex=" + e);
+                }
+                i++;
+            }
+        }, "design-b-migration-querier");
+        querier.start();
+
+        try {
+            await("initial queries running", () -> completed.get() >= 10);
+
+            // Start a third worker to trigger partition migration across the cluster.
+            Worker c = start("wc");
+
+            // The newly joined worker must also be ready and answer identically (index.visible sync fill-up).
+            HttpResponse<String> readyC = CLIENT.send(
+                    HttpRequest.newBuilder(URI.create("http://127.0.0.1:" + c.httpPort() + "/health/ready"))
+                            .timeout(Duration.ofSeconds(5)).build(),
+                    HttpResponse.BodyHandlers.ofString());
+            assertEquals(200, readyC.statusCode(), "newly joined worker ready: " + readyC.body());
+            for (int qi = 0; qi < queryPaths.size(); qi++) {
+                HttpResponse<String> resp = CLIENT.send(
+                        HttpRequest.newBuilder(URI.create("http://127.0.0.1:" + c.httpPort() + queryPaths.get(qi)))
+                                .timeout(Duration.ofSeconds(10)).build(),
+                        HttpResponse.BodyHandlers.ofString());
+                assertEquals(200, resp.statusCode(), "query on new worker: " + resp.body());
+                assertEquals(expectedBodies.get(qi), resp.body(), "new worker body for " + queryPaths.get(qi));
+            }
+
+            await("3-member cluster safe after migration", () ->
+                    a.hazelcast().getCluster().getMembers().size() == 3
+                            && b.hazelcast().getCluster().getMembers().size() == 3
+                            && c.hazelcast().getCluster().getMembers().size() == 3
+                            && a.hazelcast().getPartitionService().isClusterSafe()
+                            && b.hazelcast().getPartitionService().isClusterSafe()
+                            && c.hazelcast().getPartitionService().isClusterSafe());
+
+            // Also kill the third worker (simulating fault-time rebalancing) while queries keep running.
+            c.hazelcast().getLifecycleService().terminate();
+            await("2-member cluster safe after crash", () ->
+                    a.hazelcast().getCluster().getMembers().size() == 2
+                            && b.hazelcast().getCluster().getMembers().size() == 2
+                            && a.hazelcast().getPartitionService().isClusterSafe()
+                            && b.hazelcast().getPartitionService().isClusterSafe());
+
+            int afterSafe = completed.get();
+            await("additional queries after migration", () -> completed.get() >= afterSafe + 10);
+        } finally {
+            stop.set(true);
+            querier.join(10_000);
+        }
+
+        assertTrue(migrationsCompleted.get() > 0, "expected partition migrations to occur during test");
+        assertTrue(queriesDuringMigration.get() > 0,
+                "expected queries to execute during active migration/unsafe window, got " + queriesDuringMigration.get()
+                        + " (total completed=" + completed.get() + ", migrations=" + migrationsCompleted.get() + ")");
+        assertTrue(completed.get() >= 20, "expected continuous queries during migration, got " + completed.get());
+        assertEquals(List.of(), errors, "expected 0 HTTP/exception errors during migration");
+        assertEquals(List.of(), mismatches, "expected 0 different search answers during migration");
+        assertEquals(List.of(), notReady, "expected /health/ready to stay 200 on surviving workers during migration");
+    }
+
+    private static String toSearchPath(SearchRequest r) {
+        StringBuilder sb = new StringBuilder("/search?q=")
+                .append(URLEncoder.encode(r.query(), StandardCharsets.UTF_8));
+        if (r.author() != null) {
+            sb.append("&author=").append(URLEncoder.encode(r.author(), StandardCharsets.UTF_8));
+        }
+        if (r.language() != null) {
+            sb.append("&language=").append(URLEncoder.encode(r.language(), StandardCharsets.UTF_8));
+        }
+        if (r.year() != null) {
+            sb.append("&year=").append(r.year());
+        }
+        sb.append("&offset=").append(r.offset()).append("&limit=").append(r.limit());
+        return sb.toString();
     }
 
     // ---------------------------------------------------------------- queries

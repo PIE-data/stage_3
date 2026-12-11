@@ -9,6 +9,7 @@ import com.hazelcast.config.JoinConfig;
 import com.hazelcast.config.MapConfig;
 import com.hazelcast.config.MergePolicyConfig;
 import com.hazelcast.config.NetworkConfig;
+import com.hazelcast.config.ReplicatedMapConfig;
 import com.hazelcast.spi.merge.LatestUpdateMergePolicy;
 import com.hazelcast.core.Hazelcast;
 import com.hazelcast.core.HazelcastInstance;
@@ -84,6 +85,9 @@ public final class ClusterNode {
                 .setInMemoryFormat(InMemoryFormat.OBJECT));
         config.addMapConfig(new MapConfig("index.bookterms").setBackupCount(backups).setAsyncBackupCount(0));
         config.addMapConfig(new MapConfig("index.manifest").setBackupCount(backups).setAsyncBackupCount(0));
+        // Synchronous fill-up so a newly joined worker has the full visible-book table before
+        // serving searches (docs/INDEX.md §3.4).
+        config.addReplicatedMapConfig(new ReplicatedMapConfig("index.visible").setAsyncFillup(false));
         config.addMapConfig(new MapConfig("index.deltas").setBackupCount(backups).setAsyncBackupCount(0));
         config.addMapConfig(new MapConfig("index.applied").setBackupCount(backups).setAsyncBackupCount(0));
 
