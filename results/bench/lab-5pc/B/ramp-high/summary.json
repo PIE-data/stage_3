@@ -1,0 +1,37 @@
+{
+  "run_id": "B-lab-5pc-ramp-high-20261210-170149-5d97",
+  "kind": "ramp",
+  "label": "B-lab-5pc-ramp-high",
+  "started_at": "2026-12-10T17:01:49Z",
+  "options": {
+    "url": "http://10.22.146.73:8080/api",
+    "queries": "bench/queries-tier1000.txt",
+    "steps": "16,32,64,128,256",
+    "warmup": "5",
+    "step-duration": "15",
+    "limit": "10",
+    "timeout": "10",
+    "max-error-rate": "0.01",
+    "max-p95-ms": "1000.0",
+    "min-gain": "0.05",
+    "expected": "results/bench/expected-tier1000.tsv",
+    "out": "results/bench/lab-5pc/B/ramp-high",
+    "label": "B-lab-5pc-ramp-high",
+    "run-id": "B-lab-5pc-ramp-high-20261210-170149-5d97"
+  },
+  "client_host": {
+    "cpus": 8,
+    "client_max_heap_mb": 1970,
+    "os": "Linux 6.6.87.2-microsoft-standard-WSL2",
+    "java": "17.0.21.1+2"
+  },
+  "queries": 300,
+  "verified": true,
+  "steps_run": 4,
+  "stop_reason": "concurrency 128: error rate 1.000 > 0.010",
+  "peak_concurrency": 64,
+  "peak_qps": 9468.73,
+  "peak_p95_ms": 12.43,
+  "knee_concurrency": 64,
+  "wrong_results": 0
+}

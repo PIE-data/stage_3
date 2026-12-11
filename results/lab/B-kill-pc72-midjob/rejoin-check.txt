@@ -1,0 +1,5 @@
+10.22.146.69:7101        ready=200 node=lab-pc-69 worker=ebea140c roles=crawl,index,search members=5 safe=True clock_offset_ms=+47 (rtt 27 ms)
+10.22.146.70:7101        ready=200 node=lab-pc-70 worker=862862bc roles=crawl,index,search members=5 safe=True clock_offset_ms=-127 (rtt 15 ms)
+10.22.146.71:7101        ready=200 node=lab-pc-71 worker=a6617125 roles=crawl,index,search members=5 safe=True clock_offset_ms=+38 (rtt 12 ms)
+10.22.146.72:7101        ready=200 node=lab-pc-72 worker=b11bafae roles=crawl,index,search members=5 safe=True clock_offset_ms=+34 (rtt 14 ms)
+10.22.146.73:7101        ready=200 node=lab-pc-73 worker=823ea11c roles=crawl,index,search members=5 safe=True clock_offset_ms=-5 (rtt 11 ms)

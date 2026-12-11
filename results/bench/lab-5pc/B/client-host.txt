@@ -1,0 +1,10 @@
+date: 2026-12-10T16:44:57Z
+commit: cead394
+design: B  config: lab-5pc  url: http://10.22.146.73:8080/api
+client host: PC-1409
+Linux PC-1409 6.6.87.2-microsoft-standard-WSL2 #1 SMP PREEMPT_DYNAMIC Thu Jun  5 18:30:46 UTC 2025 x86_64 x86_64 x86_64 GNU/Linux
+CPU(s):                               8
+Model name:                           Intel(R) Core(TM) i7-9700 CPU @ 3.00GHz
+               total        used        free      shared  buff/cache   available
+Mem:           7.7Gi       901Mi       6.6Gi       3.8Mi       335Mi       6.8Gi
+openjdk version "17.0.21.1" 2026-11-17

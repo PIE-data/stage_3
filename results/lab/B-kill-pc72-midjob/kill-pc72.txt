@@ -1,0 +1,2 @@
+lab-pc-72 killed (kill -9 java + consul) at 17:29:02.706722095 UTC
+lab-pc-72 restarted at 17:33:46.422078185 UTC
