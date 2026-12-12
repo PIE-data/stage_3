@@ -114,3 +114,40 @@ Logs and data remain under `~/s3-cluster/cluster-b-<node>/`. Use `--design A`
 after stopping B. Issue #3 supplies the corpus mirror. Real lab deployment,
 readiness, failure recovery and results must be verified on the lab PCs before
 claiming the cluster acceptance criteria are met.
+
+## Lab session on the ULPGC PCs (WSL2, erased at shutdown)
+
+The laboratory PCs run Windows 11 with WSL2 (`Ubuntu-24.04`), give no administrator rights and
+erase the user data at shutdown, so the whole set-up is repeated at the start of every session.
+Versions used in the lab: Temurin 17.0.21.1, Consul 1.21.5, Consul Template 0.43.1, nginx
+1.31.11 (conda-forge, via micromamba), the Python 3 of Ubuntu 24.04, Hazelcast 5.5.0 and SQLite JDBC
+3.46.1.0 (from `pom.xml`). Maven is not available in WSL: `worker.jar` and `bench-client.jar` are
+built on a laptop and brought as a lab kit (with `corpus-tier1000.tar.gz` for the mirror).
+PCs, addresses and problems seen: `results/network/lab-pcs.md`.
+
+1. On every PC, in WSL (`wsl -d Ubuntu-24.04`), with the cluster addresses, gateway first:
+
+   ```bash
+   # gateway PC (lab kit downloaded as a zip on Windows):
+   curl -fsSL https://raw.githubusercontent.com/PIE-data/stage_3/main/scripts/lab-setup.sh | \
+     HOSTS="IP1 IP2 IP3 IP4 IP5" LABKIT=/mnt/c/Users/<user>/Downloads/<lab-kit>.zip bash
+   # then, on the gateway, serve the jars:  cd ~/labkit && python3 -m http.server 8090
+   # other PCs (jars from the gateway):
+   curl -fsSL https://raw.githubusercontent.com/PIE-data/stage_3/main/scripts/lab-setup.sh | \
+     HOSTS="IP1 IP2 IP3 IP4 IP5" bash
+   ```
+
+   The script sets mirrored WSL networking (if missing it writes `.wslconfig` and asks for
+   `wsl --shutdown`), installs Java, Consul, Consul Template and (gateway) nginx in the user
+   folder with checksum checks, checks out the repository, copies the jars, writes `~/hosts.json`
+   (keys `lab-pc-<last octet>`) and `~/s3env.sh`, and fills the corpus mirror on the gateway.
+2. In every new terminal: `source ~/s3env.sh` (sets `JAVA_HOME`, `PATH`, `CRAWL_SOURCE_URL`,
+   `NODE`, `IP`, `GW`). Then deploy as above with `--node "$NODE"`: the three Consul servers first,
+   then the others; run `deploy.py stop` + `start` again on every PC still `DOWN` (a worker that
+   starts before Consul has a leader exits). On the gateway: `MIRROR_ROOT=~/mirror bash
+   scripts/mirror.sh start` and `deploy.py gateway-start`. `deploy.py stop` on the gateway PC also
+   stops the gateway: run `gateway-start` again after it.
+3. Evidence: on every PC `python3 -m http.server 8091 --directory ~/s3-cluster`; on the gateway
+   `scripts/lab-collect.sh logs|monitor|pack ...` gathers worker logs, `/status` and
+   `scripts/monitor.py` output (written with `--output ~/s3-cluster/monitor/<run id>`), and packs
+   an archive. Copy every archive off the PCs right after each step.
