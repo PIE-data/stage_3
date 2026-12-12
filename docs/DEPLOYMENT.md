@@ -68,11 +68,15 @@ is 2g and the local default is 512m. The generated `worker.env` and
 `deployment.json` record the selected heap and topology for later experiments.
 Check RAM capacity against the number of workers on each PC before choosing it.
 
-On **each** PC, substitute its JSON key for `lab-pc-01` below. Start the first
-server, then the second and third server (for N >= 3), then any remaining client
-PCs. `start` launches the local Consul agent and workers; it does not wait for a
-Consul leader in cluster mode because the first two servers need the third to
-form quorum. It does not launch the gateway yet.
+On **each** PC, substitute its JSON key for `lab-pc-01` below and run
+`start` once. The PCs can start in any order as long as Consul elects a leader
+within the worker registration deadline. In cluster mode `start` launches the
+local agent and workers and returns so the remaining PCs can start. Each worker
+waits for a Consul leader and retries transient registration failures with
+backoff, starting at 250 ms and capped at 5 s. The total deadline defaults to
+120 s. For a slower startup, export a positive integer such as
+`CONSUL_REGISTRATION_TIMEOUT_S=180` in the shell that runs `deploy.py start`.
+The worker log shows retry reasons and the final registration outcome.
 
 ```bash
 python3 scripts/deploy.py plan --mode cluster --design B --node lab-pc-01 --hosts "$HOME/hosts.json" --heap 2g
@@ -83,10 +87,12 @@ python3 scripts/deploy.py status --mode cluster --design B --node lab-pc-01 --ho
 After all servers have started, verify a nonempty leader using
 `curl -fsS http://127.0.0.1:8500/v1/status/leader` on the gateway PC. Verify
 readiness and membership for **all** PCs using `scripts/check-cluster.sh` with
-one `IPv4:7101` argument per node. For the example:
+one `IPv4:7101` argument per node. Check that the passing Consul services include
+the expected Search workers. For the example:
 
 ```bash
 scripts/check-cluster.sh 10.20.30.11:7101 10.20.30.12:7101 10.20.30.13:7101 10.20.30.14:7101
+curl -fsS 'http://127.0.0.1:8500/v1/health/service/pie-worker?passing=true&tag=search'
 python3 scripts/deploy.py gateway-start --mode cluster --design B --node lab-pc-01 --hosts "$HOME/hosts.json"
 curl -i 'http://127.0.0.1:8080/api/search?q=sea'
 ```
@@ -142,9 +148,8 @@ PCs, addresses and problems seen: `results/network/lab-pcs.md`.
    folder with checksum checks, checks out the repository, copies the jars, writes `~/hosts.json`
    (keys `lab-pc-<last octet>`) and `~/s3env.sh`, and fills the corpus mirror on the gateway.
 2. In every new terminal: `source ~/s3env.sh` (sets `JAVA_HOME`, `PATH`, `CRAWL_SOURCE_URL`,
-   `NODE`, `IP`, `GW`). Then deploy as above with `--node "$NODE"`: the three Consul servers first,
-   then the others; run `deploy.py stop` + `start` again on every PC still `DOWN` (a worker that
-   starts before Consul has a leader exits). On the gateway: `MIRROR_ROOT=~/mirror bash
+   `NODE`, `IP`, `GW`). Then deploy as above with `--node "$NODE"` on every PC and check the
+   leader, worker readiness and passing Consul services. On the gateway: `MIRROR_ROOT=~/mirror bash
    scripts/mirror.sh start` and `deploy.py gateway-start`. `deploy.py stop` on the gateway PC also
    stops the gateway: run `gateway-start` again after it.
 3. Evidence: on every PC `python3 -m http.server 8091 --directory ~/s3-cluster`; on the gateway
