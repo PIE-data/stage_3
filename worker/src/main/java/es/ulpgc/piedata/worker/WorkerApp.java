@@ -3,6 +3,8 @@ package es.ulpgc.piedata.worker;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
+import java.util.concurrent.atomic.AtomicBoolean;
+
 /**
  * Entry point of {@code worker.jar}. All behaviour comes from configuration
  * ({@code worker.properties}, {@code CONFIG_FILE}, environment variables, {@code -D}), e.g.
@@ -21,13 +23,22 @@ public final class WorkerApp {
         WorkerLogging.identify(config);
         Logger log = LoggerFactory.getLogger(WorkerApp.class);
         Worker worker = new Worker(config);
-        Runtime.getRuntime().addShutdownHook(new Thread(worker::close, "worker-shutdown"));
+        Thread startup = Thread.currentThread();
+        AtomicBoolean stopping = new AtomicBoolean();
+        Runtime.getRuntime().addShutdownHook(new Thread(() -> {
+            stopping.set(true);
+            // Worker.start holds the lifecycle lock while waiting for Consul.
+            startup.interrupt();
+            worker.close();
+        }, "worker-shutdown"));
         try {
             worker.start();
         } catch (Exception e) {
-            log.error("worker failed to start", e);
-            worker.close();
-            System.exit(1);
+            if (!stopping.get()) {
+                log.error("worker failed to start", e);
+                worker.close();
+                System.exit(1);
+            }
         }
     }
 }

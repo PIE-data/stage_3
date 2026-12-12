@@ -52,6 +52,9 @@ public record WorkerConfig(
 
     public static WorkerConfig from(AppConfig c) {
         backupCount(c);   // fail at start-up, not when the first map is created
+        if (!c.get("consul.agent.url", "").isEmpty()) {
+            positive(c, "consul.registration.timeout.s");
+        }
         String advertise = orDefault(c.get("advertise.host", ""), WorkerConfig::firstSiteAddress);
         String hzInterface = orDefault(c.get("hz.interface", ""), () -> advertise);
         return new WorkerConfig(
@@ -105,6 +108,11 @@ public record WorkerConfig(
     /** Synchronous backups of every Hazelcast map ({@code hz.backup.count}, 1..6). */
     public int hzBackupCount() {
         return backupCount(raw);
+    }
+
+    /** Total time available for the worker to register with Consul during startup. */
+    public int consulRegistrationTimeoutSeconds() {
+        return positive(raw, "consul.registration.timeout.s");
     }
 
     static int backupCount(AppConfig c) {
