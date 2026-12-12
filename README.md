@@ -119,8 +119,13 @@ latency under fixed concurrency, ramp to saturation, index freshness. One config
 
 See [docs/DEPLOYMENT.md](docs/DEPLOYMENT.md) for the shared A/B lifecycle and prerequisites
 (Linux, Java 17+, Python 3, Consul, curl; nginx and Consul Template on the gateway).
-Hazelcast 5.5.0 and SQLite JDBC 3.46.1.0 are pinned in `pom.xml`. The actual laboratory tool
-versions, topology and backup count must be recorded with the official experiment runs.
+Hazelcast 5.5.0 and SQLite JDBC 3.46.1.0 are pinned in `pom.xml`.
+
+On the lab PCs (Windows 11 + WSL2 Ubuntu 24.04, no administrator rights, erased at shutdown) one
+script sets up each PC: `scripts/lab-setup.sh` (Temurin 17.0.21.1, Consul 1.21.5, Consul
+Template 0.43.1, nginx 1.31.11, repository, jars, `~/hosts.json`, `~/s3env.sh`); steps in
+[docs/DEPLOYMENT.md](docs/DEPLOYMENT.md#lab-session-on-the-ulpgc-pcs-wsl2-erased-at-shutdown).
+PCs, topology and backup count of each lab session: [results/network/lab-pcs.md](results/network/lab-pcs.md).
 
 See [docs/DATA_INTEGRITY.md](docs/DATA_INTEGRITY.md) for the before/during/after checks,
 reference verification and node-by-task matrix. The scripts use Python 3.10+ with no external packages.
