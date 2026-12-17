@@ -1,0 +1,141 @@
+2026/12/10 17:52:32 [error] 7717#7717: *3725 connect() failed (111: Connection refused) while connecting to upstream, client: 10.22.146.73, server: _, request: "GET /api/search?q=tracy+averred&limit=10 HTTP/1.1", upstream: "http://10.22.146.71:7101/search?q=tracy+averred&limit=10", host: "10.22.146.73:8080"
+2026/12/10 17:52:32 [warn] 7717#7717: *3725 upstream server temporarily disabled while connecting to upstream, client: 10.22.146.73, server: _, request: "GET /api/search?q=tracy+averred&limit=10 HTTP/1.1", upstream: "http://10.22.146.71:7101/search?q=tracy+averred&limit=10", host: "10.22.146.73:8080"
+2026/12/10 17:52:33 [notice] 5726#5726: signal 1 (SIGHUP) received from 5715, reconfiguring
+2026/12/10 17:52:33 [notice] 5726#5726: reconfiguring
+2026/12/10 17:52:33 [notice] 5726#5726: using the "epoll" event method
+2026/12/10 17:52:33 [notice] 5726#5726: start worker processes
+2026/12/10 17:52:33 [notice] 5726#5726: start worker process 8353
+2026/12/10 17:52:33 [notice] 7717#7717: gracefully shutting down
+2026/12/10 17:52:33 [notice] 7717#7717: exiting
+2026/12/10 17:52:33 [notice] 7717#7717: exit
+2026/12/10 17:52:33 [notice] 5726#5726: signal 17 (SIGCHLD) received from 7717
+2026/12/10 17:52:33 [notice] 5726#5726: worker process 7717 exited with code 0
+2026/12/10 17:52:33 [notice] 5726#5726: signal 29 (SIGIO) received
+2026/12/10 17:52:33 [error] 8353#8353: *3733 connect() failed (111: Connection refused) while connecting to upstream, client: 10.22.146.73, server: _, request: "GET /api/search?q=tracy+averred&limit=10 HTTP/1.1", upstream: "http://10.22.146.71:7101/search?q=tracy+averred&limit=10", host: "10.22.146.73:8080"
+2026/12/10 17:52:33 [warn] 8353#8353: *3733 upstream server temporarily disabled while connecting to upstream, client: 10.22.146.73, server: _, request: "GET /api/search?q=tracy+averred&limit=10 HTTP/1.1", upstream: "http://10.22.146.71:7101/search?q=tracy+averred&limit=10", host: "10.22.146.73:8080"
+2026/12/10 17:52:34 [notice] 5726#5726: signal 1 (SIGHUP) received from 5715, reconfiguring
+2026/12/10 17:52:34 [notice] 5726#5726: reconfiguring
+2026/12/10 17:52:34 [notice] 5726#5726: using the "epoll" event method
+2026/12/10 17:52:34 [notice] 5726#5726: start worker processes
+2026/12/10 17:52:34 [notice] 5726#5726: start worker process 8355
+2026/12/10 17:52:34 [error] 8355#8355: *3739 connect() failed (111: Connection refused) while connecting to upstream, client: 10.22.146.73, server: _, request: "GET /api/search?q=tracy+averred&limit=10 HTTP/1.1", upstream: "http://10.22.146.71:7101/search?q=tracy+averred&limit=10", host: "10.22.146.73:8080"
+2026/12/10 17:52:34 [notice] 8353#8353: gracefully shutting down
+2026/12/10 17:52:34 [notice] 8353#8353: exiting
+2026/12/10 17:52:34 [notice] 8353#8353: exit
+2026/12/10 17:52:34 [notice] 5726#5726: signal 17 (SIGCHLD) received from 8353
+2026/12/10 17:52:34 [notice] 5726#5726: worker process 8353 exited with code 0
+2026/12/10 17:52:34 [notice] 5726#5726: signal 29 (SIGIO) received
+2026/12/10 17:52:34 [error] 8355#8355: *3741 connect() failed (111: Connection refused) while connecting to upstream, client: 10.22.146.73, server: _, request: "GET /api/search?q=tracy+averred&limit=10 HTTP/1.1", upstream: "http://10.22.146.71:7101/search?q=tracy+averred&limit=10", host: "10.22.146.73:8080"
+2026/12/10 17:52:34 [error] 8355#8355: *3743 connect() failed (111: Connection refused) while connecting to upstream, client: 10.22.146.73, server: _, request: "GET /api/search?q=tracy+averred&limit=10 HTTP/1.1", upstream: "http://10.22.146.71:7101/search?q=tracy+averred&limit=10", host: "10.22.146.73:8080"
+2026/12/10 17:52:34 [error] 8355#8355: *3745 connect() failed (111: Connection refused) while connecting to upstream, client: 10.22.146.73, server: _, request: "GET /api/search?q=tracy+averred&limit=10 HTTP/1.1", upstream: "http://10.22.146.71:7101/search?q=tracy+averred&limit=10", host: "10.22.146.73:8080"
+2026/12/10 17:52:34 [error] 8355#8355: *3747 connect() failed (111: Connection refused) while connecting to upstream, client: 10.22.146.73, server: _, request: "GET /api/search?q=tracy+averred&limit=10 HTTP/1.1", upstream: "http://10.22.146.71:7101/search?q=tracy+averred&limit=10", host: "10.22.146.73:8080"
+2026/12/10 17:52:34 [error] 8355#8355: *3749 connect() failed (111: Connection refused) while connecting to upstream, client: 10.22.146.73, server: _, request: "GET /api/search?q=tracy+averred&limit=10 HTTP/1.1", upstream: "http://10.22.146.71:7101/search?q=tracy+averred&limit=10", host: "10.22.146.73:8080"
+2026/12/10 17:52:34 [error] 8355#8355: *3751 connect() failed (111: Connection refused) while connecting to upstream, client: 10.22.146.73, server: _, request: "GET /api/search?q=tracy+averred&limit=10 HTTP/1.1", upstream: "http://10.22.146.71:7101/search?q=tracy+averred&limit=10", host: "10.22.146.73:8080"
+2026/12/10 17:52:34 [error] 8355#8355: *3753 connect() failed (111: Connection refused) while connecting to upstream, client: 10.22.146.73, server: _, request: "GET /api/search?q=tracy+averred&limit=10 HTTP/1.1", upstream: "http://10.22.146.71:7101/search?q=tracy+averred&limit=10", host: "10.22.146.73:8080"
+2026/12/10 17:52:34 [error] 8355#8355: *3755 connect() failed (111: Connection refused) while connecting to upstream, client: 10.22.146.73, server: _, request: "GET /api/search?q=tracy+averred&limit=10 HTTP/1.1", upstream: "http://10.22.146.71:7101/search?q=tracy+averred&limit=10", host: "10.22.146.73:8080"
+2026/12/10 17:52:34 [error] 8355#8355: *3757 connect() failed (111: Connection refused) while connecting to upstream, client: 10.22.146.73, server: _, request: "GET /api/search?q=tracy+averred&limit=10 HTTP/1.1", upstream: "http://10.22.146.71:7101/search?q=tracy+averred&limit=10", host: "10.22.146.73:8080"
+2026/12/10 17:52:34 [error] 8355#8355: *3759 connect() failed (111: Connection refused) while connecting to upstream, client: 10.22.146.73, server: _, request: "GET /api/search?q=tracy+averred&limit=10 HTTP/1.1", upstream: "http://10.22.146.71:7101/search?q=tracy+averred&limit=10", host: "10.22.146.73:8080"
+2026/12/10 17:52:35 [error] 8355#8355: *3761 connect() failed (111: Connection refused) while connecting to upstream, client: 10.22.146.73, server: _, request: "GET /api/search?q=tracy+averred&limit=10 HTTP/1.1", upstream: "http://10.22.146.71:7101/search?q=tracy+averred&limit=10", host: "10.22.146.73:8080"
+2026/12/10 17:52:35 [error] 8355#8355: *3763 connect() failed (111: Connection refused) while connecting to upstream, client: 10.22.146.73, server: _, request: "GET /api/search?q=tracy+averred&limit=10 HTTP/1.1", upstream: "http://10.22.146.71:7101/search?q=tracy+averred&limit=10", host: "10.22.146.73:8080"
+2026/12/10 17:52:35 [error] 8355#8355: *3765 connect() failed (111: Connection refused) while connecting to upstream, client: 10.22.146.73, server: _, request: "GET /api/search?q=tracy+averred&limit=10 HTTP/1.1", upstream: "http://10.22.146.71:7101/search?q=tracy+averred&limit=10", host: "10.22.146.73:8080"
+2026/12/10 17:52:35 [error] 8355#8355: *3767 connect() failed (111: Connection refused) while connecting to upstream, client: 10.22.146.73, server: _, request: "GET /api/search?q=tracy+averred&limit=10 HTTP/1.1", upstream: "http://10.22.146.71:7101/search?q=tracy+averred&limit=10", host: "10.22.146.73:8080"
+2026/12/10 17:52:35 [error] 8355#8355: *3769 connect() failed (111: Connection refused) while connecting to upstream, client: 10.22.146.73, server: _, request: "GET /api/search?q=tracy+averred&limit=10 HTTP/1.1", upstream: "http://10.22.146.71:7101/search?q=tracy+averred&limit=10", host: "10.22.146.73:8080"
+2026/12/10 17:52:35 [error] 8355#8355: *3771 connect() failed (111: Connection refused) while connecting to upstream, client: 10.22.146.73, server: _, request: "GET /api/search?q=tracy+averred&limit=10 HTTP/1.1", upstream: "http://10.22.146.71:7101/search?q=tracy+averred&limit=10", host: "10.22.146.73:8080"
+2026/12/10 17:52:35 [error] 8355#8355: *3773 connect() failed (111: Connection refused) while connecting to upstream, client: 10.22.146.73, server: _, request: "GET /api/search?q=tracy+averred&limit=10 HTTP/1.1", upstream: "http://10.22.146.71:7101/search?q=tracy+averred&limit=10", host: "10.22.146.73:8080"
+2026/12/10 17:52:35 [error] 8355#8355: *3775 connect() failed (111: Connection refused) while connecting to upstream, client: 10.22.146.73, server: _, request: "GET /api/search?q=tracy+averred&limit=10 HTTP/1.1", upstream: "http://10.22.146.71:7101/search?q=tracy+averred&limit=10", host: "10.22.146.73:8080"
+2026/12/10 17:52:35 [error] 8355#8355: *3777 connect() failed (111: Connection refused) while connecting to upstream, client: 10.22.146.73, server: _, request: "GET /api/search?q=tracy+averred&limit=10 HTTP/1.1", upstream: "http://10.22.146.71:7101/search?q=tracy+averred&limit=10", host: "10.22.146.73:8080"
+2026/12/10 17:52:35 [error] 8355#8355: *3779 connect() failed (111: Connection refused) while connecting to upstream, client: 10.22.146.73, server: _, request: "GET /api/search?q=tracy+averred&limit=10 HTTP/1.1", upstream: "http://10.22.146.71:7101/search?q=tracy+averred&limit=10", host: "10.22.146.73:8080"
+2026/12/10 17:52:35 [error] 8355#8355: *3781 connect() failed (111: Connection refused) while connecting to upstream, client: 10.22.146.73, server: _, request: "GET /api/search?q=tracy+averred&limit=10 HTTP/1.1", upstream: "http://10.22.146.71:7101/search?q=tracy+averred&limit=10", host: "10.22.146.73:8080"
+2026/12/10 17:52:35 [error] 8355#8355: *3783 connect() failed (111: Connection refused) while connecting to upstream, client: 10.22.146.73, server: _, request: "GET /api/search?q=tracy+averred&limit=10 HTTP/1.1", upstream: "http://10.22.146.71:7101/search?q=tracy+averred&limit=10", host: "10.22.146.73:8080"
+2026/12/10 17:52:35 [notice] 5726#5726: signal 1 (SIGHUP) received from 5715, reconfiguring
+2026/12/10 17:52:35 [notice] 5726#5726: reconfiguring
+2026/12/10 17:52:35 [notice] 5726#5726: using the "epoll" event method
+2026/12/10 17:52:35 [notice] 5726#5726: start worker processes
+2026/12/10 17:52:35 [notice] 5726#5726: start worker process 8357
+2026/12/10 17:52:35 [error] 8357#8357: *3787 connect() failed (111: Connection refused) while connecting to upstream, client: 10.22.146.73, server: _, request: "GET /api/search?q=tracy+averred&limit=10 HTTP/1.1", upstream: "http://10.22.146.71:7101/search?q=tracy+averred&limit=10", host: "10.22.146.73:8080"
+2026/12/10 17:52:35 [warn] 8357#8357: *3787 upstream server temporarily disabled while connecting to upstream, client: 10.22.146.73, server: _, request: "GET /api/search?q=tracy+averred&limit=10 HTTP/1.1", upstream: "http://10.22.146.71:7101/search?q=tracy+averred&limit=10", host: "10.22.146.73:8080"
+2026/12/10 17:52:35 [notice] 8355#8355: gracefully shutting down
+2026/12/10 17:52:35 [notice] 8355#8355: exiting
+2026/12/10 17:52:35 [notice] 8355#8355: exit
+2026/12/10 17:52:35 [notice] 5726#5726: signal 17 (SIGCHLD) received from 8355
+2026/12/10 17:52:35 [notice] 5726#5726: worker process 8355 exited with code 0
+2026/12/10 17:52:35 [notice] 5726#5726: signal 29 (SIGIO) received
+2026/12/10 17:52:36 [notice] 5726#5726: signal 1 (SIGHUP) received from 5715, reconfiguring
+2026/12/10 17:52:36 [notice] 5726#5726: reconfiguring
+2026/12/10 17:52:36 [notice] 5726#5726: using the "epoll" event method
+2026/12/10 17:52:36 [notice] 5726#5726: start worker processes
+2026/12/10 17:52:36 [notice] 5726#5726: start worker process 8359
+2026/12/10 17:52:36 [notice] 8357#8357: gracefully shutting down
+2026/12/10 17:52:36 [notice] 8357#8357: exiting
+2026/12/10 17:52:36 [notice] 8357#8357: exit
+2026/12/10 17:52:36 [notice] 5726#5726: signal 17 (SIGCHLD) received from 8357
+2026/12/10 17:52:36 [notice] 5726#5726: worker process 8357 exited with code 0
+2026/12/10 17:52:36 [notice] 5726#5726: signal 29 (SIGIO) received
+2026/12/10 17:52:36 [error] 8359#8359: *3803 connect() failed (111: Connection refused) while connecting to upstream, client: 10.22.146.73, server: _, request: "GET /api/search?q=tracy+averred&limit=10 HTTP/1.1", upstream: "http://10.22.146.71:7101/search?q=tracy+averred&limit=10", host: "10.22.146.73:8080"
+2026/12/10 17:52:36 [warn] 8359#8359: *3803 upstream server temporarily disabled while connecting to upstream, client: 10.22.146.73, server: _, request: "GET /api/search?q=tracy+averred&limit=10 HTTP/1.1", upstream: "http://10.22.146.71:7101/search?q=tracy+averred&limit=10", host: "10.22.146.73:8080"
+2026/12/10 17:52:37 [notice] 5726#5726: signal 1 (SIGHUP) received from 5715, reconfiguring
+2026/12/10 17:52:37 [notice] 5726#5726: reconfiguring
+2026/12/10 17:52:37 [notice] 5726#5726: using the "epoll" event method
+2026/12/10 17:52:37 [notice] 5726#5726: start worker processes
+2026/12/10 17:52:37 [notice] 5726#5726: start worker process 8361
+2026/12/10 17:52:37 [notice] 8359#8359: gracefully shutting down
+2026/12/10 17:52:37 [notice] 8359#8359: exiting
+2026/12/10 17:52:37 [notice] 8359#8359: exit
+2026/12/10 17:52:37 [notice] 5726#5726: signal 17 (SIGCHLD) received from 8359
+2026/12/10 17:52:37 [notice] 5726#5726: worker process 8359 exited with code 0
+2026/12/10 17:52:37 [notice] 5726#5726: signal 29 (SIGIO) received
+2026/12/10 17:53:45 [notice] 5726#5726: signal 1 (SIGHUP) received from 5715, reconfiguring
+2026/12/10 17:53:45 [notice] 5726#5726: reconfiguring
+2026/12/10 17:53:45 [notice] 5726#5726: using the "epoll" event method
+2026/12/10 17:53:45 [notice] 5726#5726: start worker processes
+2026/12/10 17:53:45 [notice] 5726#5726: start worker process 8367
+2026/12/10 17:53:46 [notice] 8361#8361: gracefully shutting down
+2026/12/10 17:53:46 [notice] 8361#8361: exiting
+2026/12/10 17:53:46 [notice] 8361#8361: exit
+2026/12/10 17:53:46 [notice] 5726#5726: signal 17 (SIGCHLD) received from 8361
+2026/12/10 17:53:46 [notice] 5726#5726: worker process 8361 exited with code 0
+2026/12/10 17:53:46 [notice] 5726#5726: signal 29 (SIGIO) received
+2026/12/10 17:53:46 [notice] 5726#5726: signal 1 (SIGHUP) received from 5715, reconfiguring
+2026/12/10 17:53:46 [notice] 5726#5726: reconfiguring
+2026/12/10 17:53:46 [notice] 5726#5726: using the "epoll" event method
+2026/12/10 17:53:46 [notice] 5726#5726: start worker processes
+2026/12/10 17:53:46 [notice] 5726#5726: start worker process 8369
+2026/12/10 17:53:46 [notice] 8367#8367: gracefully shutting down
+2026/12/10 17:53:46 [notice] 8367#8367: exiting
+2026/12/10 17:53:46 [notice] 8367#8367: exit
+2026/12/10 17:53:46 [notice] 5726#5726: signal 17 (SIGCHLD) received from 8367
+2026/12/10 17:53:46 [notice] 5726#5726: worker process 8367 exited with code 0
+2026/12/10 17:53:46 [notice] 5726#5726: signal 29 (SIGIO) received
+2026/12/10 17:53:50 [notice] 5726#5726: signal 1 (SIGHUP) received from 5715, reconfiguring
+2026/12/10 17:53:50 [notice] 5726#5726: reconfiguring
+2026/12/10 17:53:50 [notice] 5726#5726: using the "epoll" event method
+2026/12/10 17:53:50 [notice] 5726#5726: start worker processes
+2026/12/10 17:53:50 [notice] 5726#5726: start worker process 8372
+2026/12/10 17:53:50 [notice] 8369#8369: gracefully shutting down
+2026/12/10 17:53:50 [notice] 8369#8369: exiting
+2026/12/10 17:53:50 [notice] 8369#8369: exit
+2026/12/10 17:53:50 [notice] 5726#5726: signal 17 (SIGCHLD) received from 8369
+2026/12/10 17:53:50 [notice] 5726#5726: worker process 8369 exited with code 0
+2026/12/10 17:53:50 [notice] 5726#5726: signal 29 (SIGIO) received
+2026/12/10 17:53:50 [notice] 5726#5726: signal 1 (SIGHUP) received from 5715, reconfiguring
+2026/12/10 17:53:50 [notice] 5726#5726: reconfiguring
+2026/12/10 17:53:50 [notice] 5726#5726: using the "epoll" event method
+2026/12/10 17:53:50 [notice] 5726#5726: start worker processes
+2026/12/10 17:53:50 [notice] 5726#5726: start worker process 8374
+2026/12/10 17:53:50 [notice] 8372#8372: gracefully shutting down
+2026/12/10 17:53:50 [notice] 8372#8372: exiting
+2026/12/10 17:53:50 [notice] 8372#8372: exit
+2026/12/10 17:53:50 [notice] 5726#5726: signal 17 (SIGCHLD) received from 8372
+2026/12/10 17:53:50 [notice] 5726#5726: worker process 8372 exited with code 0
+2026/12/10 17:53:50 [notice] 5726#5726: signal 29 (SIGIO) received
+2026/12/10 17:53:51 [notice] 5726#5726: signal 1 (SIGHUP) received from 5715, reconfiguring
+2026/12/10 17:53:51 [notice] 5726#5726: reconfiguring
+2026/12/10 17:53:51 [notice] 5726#5726: using the "epoll" event method
+2026/12/10 17:53:51 [notice] 5726#5726: start worker processes
+2026/12/10 17:53:51 [notice] 5726#5726: start worker process 8376
+2026/12/10 17:53:51 [notice] 8374#8374: gracefully shutting down
+2026/12/10 17:53:51 [notice] 8374#8374: exiting
+2026/12/10 17:53:51 [notice] 8374#8374: exit
+2026/12/10 17:53:51 [notice] 5726#5726: signal 17 (SIGCHLD) received from 8374
+2026/12/10 17:53:51 [notice] 5726#5726: worker process 8374 exited with code 0
+2026/12/10 17:53:51 [notice] 5726#5726: signal 29 (SIGIO) received

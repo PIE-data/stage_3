@@ -1,0 +1,3 @@
+{"time_ns":1796924615269423852,"utc":"2026-12-10T17:43:35.269426+00:00","phase":"fault","note":"lab-pc-71 kill -9 worker and consul"}
+{"time_ns":1796924673285263968,"utc":"2026-12-10T17:44:33.285266+00:00","phase":"recovery","note":"lab-pc-71 restart"}
+{"time_ns":1796924748985114549,"utc":"2026-12-10T17:45:48.985117+00:00","phase":"after","note":"lab-pc-71 back, members=5"}

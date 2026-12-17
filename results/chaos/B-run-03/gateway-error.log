@@ -1,0 +1,181 @@
+2026/12/10 17:57:04 [error] 8376#8376: *6207 connect() failed (111: Connection refused) while connecting to upstream, client: 10.22.146.73, server: _, request: "GET /api/search?q=tracy+averred&limit=10 HTTP/1.1", upstream: "http://10.22.146.71:7101/search?q=tracy+averred&limit=10", host: "10.22.146.73:8080"
+2026/12/10 17:57:04 [warn] 8376#8376: *6207 upstream server temporarily disabled while connecting to upstream, client: 10.22.146.73, server: _, request: "GET /api/search?q=tracy+averred&limit=10 HTTP/1.1", upstream: "http://10.22.146.71:7101/search?q=tracy+averred&limit=10", host: "10.22.146.73:8080"
+2026/12/10 17:57:05 [notice] 5726#5726: signal 1 (SIGHUP) received from 5715, reconfiguring
+2026/12/10 17:57:05 [notice] 5726#5726: reconfiguring
+2026/12/10 17:57:05 [notice] 5726#5726: using the "epoll" event method
+2026/12/10 17:57:05 [notice] 5726#5726: start worker processes
+2026/12/10 17:57:05 [notice] 5726#5726: start worker process 9902
+2026/12/10 17:57:05 [notice] 8376#8376: gracefully shutting down
+2026/12/10 17:57:06 [notice] 8376#8376: exiting
+2026/12/10 17:57:06 [notice] 8376#8376: exit
+2026/12/10 17:57:06 [notice] 5726#5726: signal 17 (SIGCHLD) received from 8376
+2026/12/10 17:57:06 [notice] 5726#5726: worker process 8376 exited with code 0
+2026/12/10 17:57:06 [notice] 5726#5726: signal 29 (SIGIO) received
+2026/12/10 17:57:06 [error] 9902#9902: *6218 connect() failed (111: Connection refused) while connecting to upstream, client: 10.22.146.73, server: _, request: "GET /api/search?q=tracy+averred&limit=10 HTTP/1.1", upstream: "http://10.22.146.71:7101/search?q=tracy+averred&limit=10", host: "10.22.146.73:8080"
+2026/12/10 17:57:06 [warn] 9902#9902: *6218 upstream server temporarily disabled while connecting to upstream, client: 10.22.146.73, server: _, request: "GET /api/search?q=tracy+averred&limit=10 HTTP/1.1", upstream: "http://10.22.146.71:7101/search?q=tracy+averred&limit=10", host: "10.22.146.73:8080"
+2026/12/10 17:57:07 [notice] 5726#5726: signal 1 (SIGHUP) received from 5715, reconfiguring
+2026/12/10 17:57:07 [notice] 5726#5726: reconfiguring
+2026/12/10 17:57:07 [notice] 5726#5726: using the "epoll" event method
+2026/12/10 17:57:07 [notice] 5726#5726: start worker processes
+2026/12/10 17:57:07 [notice] 5726#5726: start worker process 9904
+2026/12/10 17:57:07 [notice] 9902#9902: gracefully shutting down
+2026/12/10 17:57:07 [notice] 9902#9902: exiting
+2026/12/10 17:57:07 [notice] 9902#9902: exit
+2026/12/10 17:57:07 [notice] 5726#5726: signal 17 (SIGCHLD) received from 9902
+2026/12/10 17:57:07 [notice] 5726#5726: worker process 9902 exited with code 0
+2026/12/10 17:57:07 [notice] 5726#5726: signal 29 (SIGIO) received
+2026/12/10 17:57:07 [error] 9904#9904: *6228 connect() failed (111: Connection refused) while connecting to upstream, client: 10.22.146.73, server: _, request: "GET /api/search?q=tracy+averred&limit=10 HTTP/1.1", upstream: "http://10.22.146.71:7101/search?q=tracy+averred&limit=10", host: "10.22.146.73:8080"
+2026/12/10 17:57:07 [warn] 9904#9904: *6228 upstream server temporarily disabled while connecting to upstream, client: 10.22.146.73, server: _, request: "GET /api/search?q=tracy+averred&limit=10 HTTP/1.1", upstream: "http://10.22.146.71:7101/search?q=tracy+averred&limit=10", host: "10.22.146.73:8080"
+2026/12/10 17:57:07 [notice] 5726#5726: signal 1 (SIGHUP) received from 5715, reconfiguring
+2026/12/10 17:57:07 [notice] 5726#5726: reconfiguring
+2026/12/10 17:57:07 [notice] 5726#5726: using the "epoll" event method
+2026/12/10 17:57:07 [notice] 5726#5726: start worker processes
+2026/12/10 17:57:07 [notice] 5726#5726: start worker process 9906
+2026/12/10 17:57:07 [notice] 9904#9904: gracefully shutting down
+2026/12/10 17:57:07 [notice] 9904#9904: exiting
+2026/12/10 17:57:07 [notice] 9904#9904: exit
+2026/12/10 17:57:07 [notice] 5726#5726: signal 17 (SIGCHLD) received from 9904
+2026/12/10 17:57:07 [notice] 5726#5726: worker process 9904 exited with code 0
+2026/12/10 17:57:07 [notice] 5726#5726: signal 29 (SIGIO) received
+2026/12/10 17:57:07 [error] 9906#9906: *6233 connect() failed (111: Connection refused) while connecting to upstream, client: 10.22.146.73, server: _, request: "GET /api/search?q=tracy+averred&limit=10 HTTP/1.1", upstream: "http://10.22.146.71:7101/search?q=tracy+averred&limit=10", host: "10.22.146.73:8080"
+2026/12/10 17:57:07 [warn] 9906#9906: *6233 upstream server temporarily disabled while connecting to upstream, client: 10.22.146.73, server: _, request: "GET /api/search?q=tracy+averred&limit=10 HTTP/1.1", upstream: "http://10.22.146.71:7101/search?q=tracy+averred&limit=10", host: "10.22.146.73:8080"
+2026/12/10 17:57:07 [notice] 5726#5726: signal 1 (SIGHUP) received from 5715, reconfiguring
+2026/12/10 17:57:07 [notice] 5726#5726: reconfiguring
+2026/12/10 17:57:07 [notice] 5726#5726: using the "epoll" event method
+2026/12/10 17:57:07 [notice] 5726#5726: start worker processes
+2026/12/10 17:57:07 [notice] 5726#5726: start worker process 9908
+2026/12/10 17:57:07 [notice] 9906#9906: gracefully shutting down
+2026/12/10 17:57:07 [notice] 9906#9906: exiting
+2026/12/10 17:57:07 [notice] 9906#9906: exit
+2026/12/10 17:57:07 [notice] 5726#5726: signal 17 (SIGCHLD) received from 9906
+2026/12/10 17:57:07 [notice] 5726#5726: worker process 9906 exited with code 0
+2026/12/10 17:57:07 [notice] 5726#5726: signal 29 (SIGIO) received
+2026/12/10 17:57:08 [error] 9908#9908: *6240 connect() failed (111: Connection refused) while connecting to upstream, client: 10.22.146.73, server: _, request: "GET /api/search?q=tracy+averred&limit=10 HTTP/1.1", upstream: "http://10.22.146.71:7101/search?q=tracy+averred&limit=10", host: "10.22.146.73:8080"
+2026/12/10 17:57:08 [warn] 9908#9908: *6240 upstream server temporarily disabled while connecting to upstream, client: 10.22.146.73, server: _, request: "GET /api/search?q=tracy+averred&limit=10 HTTP/1.1", upstream: "http://10.22.146.71:7101/search?q=tracy+averred&limit=10", host: "10.22.146.73:8080"
+2026/12/10 17:57:09 [notice] 5726#5726: signal 1 (SIGHUP) received from 5715, reconfiguring
+2026/12/10 17:57:09 [notice] 5726#5726: reconfiguring
+2026/12/10 17:57:09 [notice] 5726#5726: using the "epoll" event method
+2026/12/10 17:57:09 [notice] 5726#5726: start worker processes
+2026/12/10 17:57:09 [notice] 5726#5726: start worker process 9938
+2026/12/10 17:57:09 [notice] 9908#9908: gracefully shutting down
+2026/12/10 17:57:09 [notice] 9908#9908: exiting
+2026/12/10 17:57:09 [notice] 9908#9908: exit
+2026/12/10 17:57:09 [notice] 5726#5726: signal 17 (SIGCHLD) received from 9908
+2026/12/10 17:57:09 [notice] 5726#5726: worker process 9908 exited with code 0
+2026/12/10 17:57:09 [notice] 5726#5726: signal 29 (SIGIO) received
+2026/12/10 17:57:09 [error] 9938#9938: *6253 connect() failed (111: Connection refused) while connecting to upstream, client: 10.22.146.73, server: _, request: "GET /api/search?q=tracy+averred&limit=10 HTTP/1.1", upstream: "http://10.22.146.71:7101/search?q=tracy+averred&limit=10", host: "10.22.146.73:8080"
+2026/12/10 17:57:09 [warn] 9938#9938: *6253 upstream server temporarily disabled while connecting to upstream, client: 10.22.146.73, server: _, request: "GET /api/search?q=tracy+averred&limit=10 HTTP/1.1", upstream: "http://10.22.146.71:7101/search?q=tracy+averred&limit=10", host: "10.22.146.73:8080"
+2026/12/10 17:57:09 [notice] 5726#5726: signal 1 (SIGHUP) received from 5715, reconfiguring
+2026/12/10 17:57:09 [notice] 5726#5726: reconfiguring
+2026/12/10 17:57:09 [notice] 5726#5726: using the "epoll" event method
+2026/12/10 17:57:09 [notice] 5726#5726: start worker processes
+2026/12/10 17:57:09 [notice] 5726#5726: start worker process 9947
+2026/12/10 17:57:09 [notice] 9938#9938: gracefully shutting down
+2026/12/10 17:57:09 [notice] 9938#9938: exiting
+2026/12/10 17:57:09 [notice] 9938#9938: exit
+2026/12/10 17:57:09 [notice] 5726#5726: signal 17 (SIGCHLD) received from 9938
+2026/12/10 17:57:09 [notice] 5726#5726: worker process 9938 exited with code 0
+2026/12/10 17:57:09 [notice] 5726#5726: signal 29 (SIGIO) received
+2026/12/10 17:57:09 [error] 9947#9947: *6260 connect() failed (111: Connection refused) while connecting to upstream, client: 10.22.146.73, server: _, request: "GET /api/search?q=tracy+averred&limit=10 HTTP/1.1", upstream: "http://10.22.146.71:7101/search?q=tracy+averred&limit=10", host: "10.22.146.73:8080"
+2026/12/10 17:57:09 [warn] 9947#9947: *6260 upstream server temporarily disabled while connecting to upstream, client: 10.22.146.73, server: _, request: "GET /api/search?q=tracy+averred&limit=10 HTTP/1.1", upstream: "http://10.22.146.71:7101/search?q=tracy+averred&limit=10", host: "10.22.146.73:8080"
+2026/12/10 17:57:09 [notice] 5726#5726: signal 1 (SIGHUP) received from 5715, reconfiguring
+2026/12/10 17:57:09 [notice] 5726#5726: reconfiguring
+2026/12/10 17:57:09 [notice] 5726#5726: using the "epoll" event method
+2026/12/10 17:57:09 [notice] 5726#5726: start worker processes
+2026/12/10 17:57:09 [notice] 5726#5726: start worker process 9954
+2026/12/10 17:57:09 [notice] 9947#9947: gracefully shutting down
+2026/12/10 17:57:09 [notice] 9947#9947: exiting
+2026/12/10 17:57:09 [notice] 9947#9947: exit
+2026/12/10 17:57:09 [notice] 5726#5726: signal 17 (SIGCHLD) received from 9947
+2026/12/10 17:57:09 [notice] 5726#5726: worker process 9947 exited with code 0
+2026/12/10 17:57:09 [notice] 5726#5726: signal 29 (SIGIO) received
+2026/12/10 17:57:09 [error] 9954#9954: *6267 connect() failed (111: Connection refused) while connecting to upstream, client: 10.22.146.73, server: _, request: "GET /api/search?q=tracy+averred&limit=10 HTTP/1.1", upstream: "http://10.22.146.71:7101/search?q=tracy+averred&limit=10", host: "10.22.146.73:8080"
+2026/12/10 17:57:09 [warn] 9954#9954: *6267 upstream server temporarily disabled while connecting to upstream, client: 10.22.146.73, server: _, request: "GET /api/search?q=tracy+averred&limit=10 HTTP/1.1", upstream: "http://10.22.146.71:7101/search?q=tracy+averred&limit=10", host: "10.22.146.73:8080"
+2026/12/10 17:57:12 [notice] 5726#5726: signal 1 (SIGHUP) received from 5715, reconfiguring
+2026/12/10 17:57:12 [notice] 5726#5726: reconfiguring
+2026/12/10 17:57:12 [notice] 5726#5726: using the "epoll" event method
+2026/12/10 17:57:12 [notice] 5726#5726: start worker processes
+2026/12/10 17:57:12 [notice] 5726#5726: start worker process 10010
+2026/12/10 17:57:12 [notice] 9954#9954: gracefully shutting down
+2026/12/10 17:57:12 [notice] 9954#9954: exiting
+2026/12/10 17:57:12 [notice] 9954#9954: exit
+2026/12/10 17:57:12 [notice] 5726#5726: signal 17 (SIGCHLD) received from 9954
+2026/12/10 17:57:12 [notice] 5726#5726: worker process 9954 exited with code 0
+2026/12/10 17:57:12 [notice] 5726#5726: signal 29 (SIGIO) received
+2026/12/10 17:58:45 [notice] 5726#5726: signal 1 (SIGHUP) received from 5715, reconfiguring
+2026/12/10 17:58:45 [notice] 5726#5726: reconfiguring
+2026/12/10 17:58:45 [notice] 5726#5726: using the "epoll" event method
+2026/12/10 17:58:45 [notice] 5726#5726: start worker processes
+2026/12/10 17:58:45 [notice] 5726#5726: start worker process 12129
+2026/12/10 17:58:45 [notice] 10010#10010: gracefully shutting down
+2026/12/10 17:58:45 [notice] 10010#10010: exiting
+2026/12/10 17:58:45 [notice] 10010#10010: exit
+2026/12/10 17:58:45 [notice] 5726#5726: signal 17 (SIGCHLD) received from 10010
+2026/12/10 17:58:45 [notice] 5726#5726: worker process 10010 exited with code 0
+2026/12/10 17:58:45 [notice] 5726#5726: signal 29 (SIGIO) received
+2026/12/10 17:58:45 [notice] 5726#5726: signal 1 (SIGHUP) received from 5715, reconfiguring
+2026/12/10 17:58:45 [notice] 5726#5726: reconfiguring
+2026/12/10 17:58:45 [notice] 5726#5726: using the "epoll" event method
+2026/12/10 17:58:45 [notice] 5726#5726: start worker processes
+2026/12/10 17:58:45 [notice] 5726#5726: start worker process 12141
+2026/12/10 17:58:45 [notice] 12129#12129: gracefully shutting down
+2026/12/10 17:58:45 [notice] 12129#12129: exiting
+2026/12/10 17:58:45 [notice] 12129#12129: exit
+2026/12/10 17:58:45 [notice] 5726#5726: signal 17 (SIGCHLD) received from 12129
+2026/12/10 17:58:45 [notice] 5726#5726: worker process 12129 exited with code 0
+2026/12/10 17:58:45 [notice] 5726#5726: signal 29 (SIGIO) received
+2026/12/10 17:58:46 [notice] 5726#5726: signal 1 (SIGHUP) received from 5715, reconfiguring
+2026/12/10 17:58:46 [notice] 5726#5726: reconfiguring
+2026/12/10 17:58:46 [notice] 5726#5726: using the "epoll" event method
+2026/12/10 17:58:46 [notice] 5726#5726: start worker processes
+2026/12/10 17:58:46 [notice] 5726#5726: start worker process 12153
+2026/12/10 17:58:46 [notice] 12141#12141: gracefully shutting down
+2026/12/10 17:58:46 [notice] 12141#12141: exiting
+2026/12/10 17:58:46 [notice] 12141#12141: exit
+2026/12/10 17:58:46 [notice] 5726#5726: signal 17 (SIGCHLD) received from 12141
+2026/12/10 17:58:46 [notice] 5726#5726: worker process 12141 exited with code 0
+2026/12/10 17:58:46 [notice] 5726#5726: signal 29 (SIGIO) received
+2026/12/10 17:58:49 [notice] 5726#5726: signal 1 (SIGHUP) received from 5715, reconfiguring
+2026/12/10 17:58:49 [notice] 5726#5726: reconfiguring
+2026/12/10 17:58:49 [notice] 5726#5726: using the "epoll" event method
+2026/12/10 17:58:49 [notice] 5726#5726: start worker processes
+2026/12/10 17:58:49 [notice] 5726#5726: start worker process 12227
+2026/12/10 17:58:49 [notice] 12153#12153: gracefully shutting down
+2026/12/10 17:58:49 [notice] 12153#12153: exiting
+2026/12/10 17:58:49 [notice] 12153#12153: exit
+2026/12/10 17:58:49 [notice] 5726#5726: signal 17 (SIGCHLD) received from 12153
+2026/12/10 17:58:49 [notice] 5726#5726: worker process 12153 exited with code 0
+2026/12/10 17:58:49 [notice] 5726#5726: signal 29 (SIGIO) received
+2026/12/10 17:58:49 [notice] 5726#5726: signal 1 (SIGHUP) received from 5715, reconfiguring
+2026/12/10 17:58:49 [notice] 5726#5726: reconfiguring
+2026/12/10 17:58:49 [notice] 5726#5726: using the "epoll" event method
+2026/12/10 17:58:49 [notice] 5726#5726: start worker processes
+2026/12/10 17:58:49 [notice] 5726#5726: start worker process 12237
+2026/12/10 17:58:50 [notice] 12227#12227: gracefully shutting down
+2026/12/10 17:58:50 [notice] 12227#12227: exiting
+2026/12/10 17:58:50 [notice] 12227#12227: exit
+2026/12/10 17:58:50 [notice] 5726#5726: signal 17 (SIGCHLD) received from 12227
+2026/12/10 17:58:50 [notice] 5726#5726: worker process 12227 exited with code 0
+2026/12/10 17:58:50 [notice] 5726#5726: signal 29 (SIGIO) received
+2026/12/10 17:58:50 [notice] 5726#5726: signal 1 (SIGHUP) received from 5715, reconfiguring
+2026/12/10 17:58:50 [notice] 5726#5726: reconfiguring
+2026/12/10 17:58:50 [notice] 5726#5726: using the "epoll" event method
+2026/12/10 17:58:50 [notice] 5726#5726: start worker processes
+2026/12/10 17:58:50 [notice] 5726#5726: start worker process 12249
+2026/12/10 17:58:50 [notice] 12237#12237: gracefully shutting down
+2026/12/10 17:58:50 [notice] 12237#12237: exiting
+2026/12/10 17:58:50 [notice] 12237#12237: exit
+2026/12/10 17:58:50 [notice] 5726#5726: signal 17 (SIGCHLD) received from 12237
+2026/12/10 17:58:50 [notice] 5726#5726: worker process 12237 exited with code 0
+2026/12/10 17:58:50 [notice] 5726#5726: signal 29 (SIGIO) received
+2026/12/10 17:58:50 [notice] 5726#5726: signal 1 (SIGHUP) received from 5715, reconfiguring
+2026/12/10 17:58:50 [notice] 5726#5726: reconfiguring
+2026/12/10 17:58:50 [notice] 5726#5726: using the "epoll" event method
+2026/12/10 17:58:50 [notice] 5726#5726: start worker processes
+2026/12/10 17:58:50 [notice] 5726#5726: start worker process 12256
+2026/12/10 17:58:50 [notice] 12249#12249: gracefully shutting down
+2026/12/10 17:58:50 [notice] 12249#12249: exiting
+2026/12/10 17:58:50 [notice] 12249#12249: exit
+2026/12/10 17:58:50 [notice] 5726#5726: signal 17 (SIGCHLD) received from 12249
+2026/12/10 17:58:50 [notice] 5726#5726: worker process 12249 exited with code 0
+2026/12/10 17:58:50 [notice] 5726#5726: signal 29 (SIGIO) received
