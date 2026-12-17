@@ -1,0 +1,31 @@
+{
+  "run_id": "lab-A-5pc-bench",
+  "node_id": "lab-pc-69",
+  "design": "A",
+  "scope": "cluster",
+  "platform": "Linux-6.6.87.2-microsoft-standard-WSL2-x86_64-with-glibc2.39",
+  "kernel": "6.6.87.2-microsoft-standard-WSL2",
+  "logical_cpus": 8,
+  "host_metrics_scope": "Linux kernel view (WSL VM when running under WSL)",
+  "clock_ticks": 100,
+  "page_size": 4096,
+  "interval_s": 1.0,
+  "network_interval_s": 1,
+  "interfaces": [
+    "eth0",
+    "eth1",
+    "lo",
+    "loopback0"
+  ],
+  "network": "none",
+  "capture_command": null,
+  "nethogs_version": null,
+  "source": {
+    "commit": "0d72266ab7f9dfc2a52fcb50053cd27cd41e1393",
+    "tracked_changes": false,
+    "monitor_sha256": "6e403003841f7a2f05f03d667494fbab4d2b8e649aabcba5a2a2cabf1c5c531d"
+  },
+  "explicit_processes": [],
+  "gateway_root": "/home/entrar/s3-cluster",
+  "hazelcast": "embedded in each worker JVM; not an additional process"
+}

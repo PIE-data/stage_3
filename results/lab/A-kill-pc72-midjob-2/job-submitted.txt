@@ -1,0 +1,2 @@
+19:27:56.661678653
+{"job_id":"job-20261215-192756-9af4","manifest":"/home/entrar/stage_3/spec/corpus/manifest_1000.txt","requested":1000,"created":1000,"already_present":0,"created_by_node":"lab-pc-69","created_by_worker":"9e23f79f-81ad-4498-b66d-0d369f7d5c32","created_at":"2026-12-15T19:28:11.623Z"}

@@ -1,0 +1,26 @@
+2026/12/15 18:06:13 [error] 3821#3821: *18285 connect() failed (111: Connection refused) while connecting to upstream, client: 10.22.146.73, server: _, request: "GET /api/search?q=tracy+averred&limit=10 HTTP/1.1", upstream: "http://10.22.146.72:7101/search?q=tracy+averred&limit=10", host: "10.22.146.73:8080"
+2026/12/15 18:06:13 [warn] 3821#3821: *18285 upstream server temporarily disabled while connecting to upstream, client: 10.22.146.73, server: _, request: "GET /api/search?q=tracy+averred&limit=10 HTTP/1.1", upstream: "http://10.22.146.72:7101/search?q=tracy+averred&limit=10", host: "10.22.146.73:8080"
+2026/12/15 18:06:16 [error] 3821#3821: *18311 connect() failed (111: Connection refused) while connecting to upstream, client: 10.22.146.73, server: _, request: "GET /api/search?q=tracy+averred&limit=10 HTTP/1.1", upstream: "http://10.22.146.72:7101/search?q=tracy+averred&limit=10", host: "10.22.146.73:8080"
+2026/12/15 18:06:16 [warn] 3821#3821: *18311 upstream server temporarily disabled while connecting to upstream, client: 10.22.146.73, server: _, request: "GET /api/search?q=tracy+averred&limit=10 HTTP/1.1", upstream: "http://10.22.146.72:7101/search?q=tracy+averred&limit=10", host: "10.22.146.73:8080"
+2026/12/15 18:06:18 [notice] 3510#3510: signal 1 (SIGHUP) received from 3497, reconfiguring
+2026/12/15 18:06:18 [notice] 3510#3510: reconfiguring
+2026/12/15 18:06:18 [notice] 3510#3510: using the "epoll" event method
+2026/12/15 18:06:18 [notice] 3510#3510: start worker processes
+2026/12/15 18:06:18 [notice] 3510#3510: start worker process 7523
+2026/12/15 18:06:19 [notice] 3821#3821: gracefully shutting down
+2026/12/15 18:06:19 [notice] 3821#3821: exiting
+2026/12/15 18:06:19 [notice] 3821#3821: exit
+2026/12/15 18:06:19 [notice] 3510#3510: signal 17 (SIGCHLD) received from 3821
+2026/12/15 18:06:19 [notice] 3510#3510: worker process 3821 exited with code 0
+2026/12/15 18:06:19 [notice] 3510#3510: signal 29 (SIGIO) received
+2026/12/15 18:08:47 [notice] 3510#3510: signal 1 (SIGHUP) received from 3497, reconfiguring
+2026/12/15 18:08:47 [notice] 3510#3510: reconfiguring
+2026/12/15 18:08:47 [notice] 3510#3510: using the "epoll" event method
+2026/12/15 18:08:47 [notice] 3510#3510: start worker processes
+2026/12/15 18:08:47 [notice] 3510#3510: start worker process 11073
+2026/12/15 18:08:47 [notice] 7523#7523: gracefully shutting down
+2026/12/15 18:08:47 [notice] 7523#7523: exiting
+2026/12/15 18:08:47 [notice] 7523#7523: exit
+2026/12/15 18:08:47 [notice] 3510#3510: signal 17 (SIGCHLD) received from 7523
+2026/12/15 18:08:47 [notice] 3510#3510: worker process 7523 exited with code 0
+2026/12/15 18:08:47 [notice] 3510#3510: signal 29 (SIGIO) received

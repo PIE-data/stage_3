@@ -1,0 +1,23 @@
+{
+  "run_id": "A-verify-71-20261215-175829-c5be",
+  "kind": "verify",
+  "label": "A-verify-71",
+  "started_at": "2026-12-15T17:58:29Z",
+  "options": {
+    "url": "http://10.22.146.71:7101",
+    "expected": "results/bench/expected-tier1000.tsv",
+    "limit": "10",
+    "out": "results/lab/A-verify-71",
+    "label": "A-verify-71",
+    "run-id": "A-verify-71-20261215-175829-c5be"
+  },
+  "client_host": {
+    "cpus": 8,
+    "client_max_heap_mb": 1970,
+    "os": "Linux 6.6.87.2-microsoft-standard-WSL2",
+    "java": "17.0.21.1+2"
+  },
+  "queries": 300,
+  "identical": 300,
+  "different": 0
+}

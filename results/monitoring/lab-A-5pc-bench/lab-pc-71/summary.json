@@ -1,0 +1,16 @@
+{
+  "host_samples": 1073,
+  "process_samples": 3219,
+  "network_frames": 0,
+  "network_rows": 0,
+  "completed": true,
+  "error": null,
+  "elapsed_s": 1078.4054745329995,
+  "process_network_enabled": false,
+  "components_seen": [
+    "consul",
+    "monitor",
+    "worker"
+  ],
+  "process_incarnations_seen": 3
+}

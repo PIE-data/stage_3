@@ -1,0 +1,14 @@
+{
+  "started_utc": "2026-12-15T18:13:48.489013+00:00",
+  "consul": "http://127.0.0.1:8500",
+  "gateway_runtime": "/home/entrar/s3-cluster/cluster-a-lab-pc-73/gateway/20261215T173826.839940Z",
+  "interval_s": 0.5,
+  "timeout_s": 2.0,
+  "duration_s": null,
+  "gateway_log_initial_offsets": {
+    "access.jsonl": 1104170721,
+    "membership.jsonl": 5174,
+    "error.log": 42473,
+    "template.log": 0
+  }
+}

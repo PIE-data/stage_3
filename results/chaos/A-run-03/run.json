@@ -1,0 +1,16 @@
+{
+  "run_id": "A-run-03",
+  "started_utc": "2026-12-15T18:20:56.874462+00:00",
+  "gateway": "http://10.22.146.73:8080",
+  "query": "tracy averred",
+  "interval_s": 0.1,
+  "timeout_s": 3.0,
+  "duration_s": null,
+  "expected_total": 3,
+  "expected_file": "/home/entrar/stage_3/results/bench/expected-tier1000.tsv",
+  "expected_sha256": "4697dfd128e61d6f21c3d62c05bafc46de039b80f6e6f4bde5a09343f04c24ad",
+  "minimum_index_version": null,
+  "retries": 1,
+  "retry_delay_s": 0.1,
+  "method": "one synchronous operation per interval with explicitly recorded retry attempts"
+}
