@@ -1,0 +1,39 @@
+{
+  "run_id": "B-lab-5pc-1215-ingest-20261215-195504-ba15",
+  "kind": "ingest",
+  "label": "B-lab-5pc-1215-ingest",
+  "started_at": "2026-12-15T19:55:04Z",
+  "options": {
+    "admin": "http://10.22.146.69:7101",
+    "manifest": "1000",
+    "count": "900",
+    "backends": "http://10.22.146.73:7101,http://10.22.146.69:7101,http://10.22.146.70:7101,http://10.22.146.71:7101,http://10.22.146.72:7101",
+    "poll-ms": "1000",
+    "timeout": "3600",
+    "out": "results/bench/lab-5pc-1215/B/ingest",
+    "label": "B-lab-5pc-1215-ingest",
+    "run-id": "B-lab-5pc-1215-ingest-20261215-195504-ba15"
+  },
+  "client_host": {
+    "cpus": 8,
+    "client_max_heap_mb": 1970,
+    "os": "Linux 6.6.87.2-microsoft-standard-WSL2",
+    "java": "17.0.21.1+2"
+  },
+  "manifest": "1000",
+  "requested": 900,
+  "created": 900,
+  "poll_ms": 1000,
+  "completed": true,
+  "stored_documents": 900,
+  "crawl_failed": 0,
+  "crawl_complete_ms": 12989.03,
+  "ingestion_docs_per_s": 69.29,
+  "indexed_documents": 900,
+  "index_failed": 0,
+  "index_complete_ms": 17246.07,
+  "first_index_done_ms": 11845.71,
+  "indexing_docs_per_s": 52.19,
+  "indexing_docs_per_s_active": 166.66,
+  "all_backends_lag0_ms": 17326.07
+}

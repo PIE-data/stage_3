@@ -1,0 +1,54 @@
+{
+  "run_id": "B-fix-run-04",
+  "ended_utc": "2026-12-15T20:18:10.537198+00:00",
+  "total_attempts": 1865,
+  "operations": 1865,
+  "retry_attempts": 0,
+  "by_phase": {
+    "baseline": {
+      "attempts": 572,
+      "outcomes": {
+        "success": 572
+      },
+      "statuses": {
+        "200": 572
+      },
+      "latency_ms_p50": 4.397,
+      "latency_ms_p95": 10.298
+    },
+    "fault": {
+      "attempts": 882,
+      "outcomes": {
+        "success": 882
+      },
+      "statuses": {
+        "200": 882
+      },
+      "latency_ms_p50": 4.313,
+      "latency_ms_p95": 10.596
+    },
+    "recovery": {
+      "attempts": 144,
+      "outcomes": {
+        "success": 144
+      },
+      "statuses": {
+        "200": 144
+      },
+      "latency_ms_p50": 4.462,
+      "latency_ms_p95": 16.695
+    },
+    "after": {
+      "attempts": 267,
+      "outcomes": {
+        "success": 267
+      },
+      "statuses": {
+        "200": 267
+      },
+      "latency_ms_p50": 4.717,
+      "latency_ms_p95": 15.74
+    }
+  },
+  "completed": true
+}

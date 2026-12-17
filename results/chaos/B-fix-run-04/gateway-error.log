@@ -1,0 +1,28 @@
+2026/12/15 20:16:14 [error] 47582#47582: *8858 connect() failed (111: Connection refused) while connecting to upstream, client: 10.22.146.73, server: _, request: "GET /api/search?q=tracy+averred&limit=10 HTTP/1.1", upstream: "http://10.22.146.72:7101/search?q=tracy+averred&limit=10", host: "10.22.146.73:8080"
+2026/12/15 20:16:14 [warn] 47582#47582: *8858 upstream server temporarily disabled while connecting to upstream, client: 10.22.146.73, server: _, request: "GET /api/search?q=tracy+averred&limit=10 HTTP/1.1", upstream: "http://10.22.146.72:7101/search?q=tracy+averred&limit=10", host: "10.22.146.73:8080"
+2026/12/15 20:16:17 [error] 47582#47582: *8879 connect() failed (111: Connection refused) while connecting to upstream, client: 10.22.146.73, server: _, request: "GET /api/search?q=tracy+averred&limit=10 HTTP/1.1", upstream: "http://10.22.146.72:7101/search?q=tracy+averred&limit=10", host: "10.22.146.73:8080"
+2026/12/15 20:16:17 [warn] 47582#47582: *8879 upstream server temporarily disabled while connecting to upstream, client: 10.22.146.73, server: _, request: "GET /api/search?q=tracy+averred&limit=10 HTTP/1.1", upstream: "http://10.22.146.72:7101/search?q=tracy+averred&limit=10", host: "10.22.146.73:8080"
+2026/12/15 20:16:20 [error] 47582#47582: *8907 connect() failed (111: Connection refused) while connecting to upstream, client: 10.22.146.73, server: _, request: "GET /api/search?q=tracy+averred&limit=10 HTTP/1.1", upstream: "http://10.22.146.72:7101/search?q=tracy+averred&limit=10", host: "10.22.146.73:8080"
+2026/12/15 20:16:20 [warn] 47582#47582: *8907 upstream server temporarily disabled while connecting to upstream, client: 10.22.146.73, server: _, request: "GET /api/search?q=tracy+averred&limit=10 HTTP/1.1", upstream: "http://10.22.146.72:7101/search?q=tracy+averred&limit=10", host: "10.22.146.73:8080"
+2026/12/15 20:16:20 [notice] 47581#47581: signal 1 (SIGHUP) received from 47571, reconfiguring
+2026/12/15 20:16:20 [notice] 47581#47581: reconfiguring
+2026/12/15 20:16:20 [notice] 47581#47581: using the "epoll" event method
+2026/12/15 20:16:20 [notice] 47581#47581: start worker processes
+2026/12/15 20:16:20 [notice] 47581#47581: start worker process 51093
+2026/12/15 20:16:21 [notice] 47582#47582: gracefully shutting down
+2026/12/15 20:16:21 [notice] 47582#47582: exiting
+2026/12/15 20:16:21 [notice] 47582#47582: exit
+2026/12/15 20:16:21 [notice] 47581#47581: signal 17 (SIGCHLD) received from 47582
+2026/12/15 20:16:21 [notice] 47581#47581: worker process 47582 exited with code 0
+2026/12/15 20:16:21 [notice] 47581#47581: signal 29 (SIGIO) received
+2026/12/15 20:17:28 [notice] 47581#47581: signal 1 (SIGHUP) received from 47571, reconfiguring
+2026/12/15 20:17:28 [notice] 47581#47581: reconfiguring
+2026/12/15 20:17:28 [notice] 47581#47581: using the "epoll" event method
+2026/12/15 20:17:28 [notice] 47581#47581: start worker processes
+2026/12/15 20:17:28 [notice] 47581#47581: start worker process 52745
+2026/12/15 20:17:28 [notice] 51093#51093: gracefully shutting down
+2026/12/15 20:17:28 [notice] 51093#51093: exiting
+2026/12/15 20:17:28 [notice] 51093#51093: exit
+2026/12/15 20:17:28 [notice] 47581#47581: signal 17 (SIGCHLD) received from 51093
+2026/12/15 20:17:28 [notice] 47581#47581: worker process 51093 exited with code 0
+2026/12/15 20:17:28 [notice] 47581#47581: signal 29 (SIGIO) received
