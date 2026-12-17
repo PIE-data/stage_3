@@ -1,0 +1,1 @@
+lab-pc-72 killed 19:27:42.313 (before job 19:27:56.66): job ran on 4 PCs, lab-pc-72 restarted after; NOT a mid-job kill

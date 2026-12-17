@@ -1,0 +1,23 @@
+{
+  "run_id": "A-kill-pc72-verify-73-20261215-193324-804b",
+  "kind": "verify",
+  "label": "A-kill-pc72-verify-73",
+  "started_at": "2026-12-15T19:33:24Z",
+  "options": {
+    "url": "http://10.22.146.73:7101",
+    "expected": "results/bench/expected-tier1000.tsv",
+    "limit": "10",
+    "out": "results/lab/A-kill-pc72-midjob-2/verify-73",
+    "label": "A-kill-pc72-verify-73",
+    "run-id": "A-kill-pc72-verify-73-20261215-193324-804b"
+  },
+  "client_host": {
+    "cpus": 8,
+    "client_max_heap_mb": 1970,
+    "os": "Linux 6.6.87.2-microsoft-standard-WSL2",
+    "java": "17.0.21.1+2"
+  },
+  "queries": 300,
+  "identical": 300,
+  "different": 0
+}

@@ -1,0 +1,28 @@
+2026/12/15 18:15:55 [error] 11073#11073: *22885 connect() failed (111: Connection refused) while connecting to upstream, client: 10.22.146.73, server: _, request: "GET /api/search?q=tracy+averred&limit=10 HTTP/1.1", upstream: "http://10.22.146.72:7101/search?q=tracy+averred&limit=10", host: "10.22.146.73:8080"
+2026/12/15 18:15:55 [warn] 11073#11073: *22885 upstream server temporarily disabled while connecting to upstream, client: 10.22.146.73, server: _, request: "GET /api/search?q=tracy+averred&limit=10 HTTP/1.1", upstream: "http://10.22.146.72:7101/search?q=tracy+averred&limit=10", host: "10.22.146.73:8080"
+2026/12/15 18:15:58 [error] 11073#11073: *22911 connect() failed (111: Connection refused) while connecting to upstream, client: 10.22.146.73, server: _, request: "GET /api/search?q=tracy+averred&limit=10 HTTP/1.1", upstream: "http://10.22.146.72:7101/search?q=tracy+averred&limit=10", host: "10.22.146.73:8080"
+2026/12/15 18:15:58 [warn] 11073#11073: *22911 upstream server temporarily disabled while connecting to upstream, client: 10.22.146.73, server: _, request: "GET /api/search?q=tracy+averred&limit=10 HTTP/1.1", upstream: "http://10.22.146.72:7101/search?q=tracy+averred&limit=10", host: "10.22.146.73:8080"
+2026/12/15 18:16:01 [error] 11073#11073: *22944 connect() failed (111: Connection refused) while connecting to upstream, client: 10.22.146.73, server: _, request: "GET /api/search?q=tracy+averred&limit=10 HTTP/1.1", upstream: "http://10.22.146.72:7101/search?q=tracy+averred&limit=10", host: "10.22.146.73:8080"
+2026/12/15 18:16:01 [warn] 11073#11073: *22944 upstream server temporarily disabled while connecting to upstream, client: 10.22.146.73, server: _, request: "GET /api/search?q=tracy+averred&limit=10 HTTP/1.1", upstream: "http://10.22.146.72:7101/search?q=tracy+averred&limit=10", host: "10.22.146.73:8080"
+2026/12/15 18:16:02 [notice] 3510#3510: signal 1 (SIGHUP) received from 3497, reconfiguring
+2026/12/15 18:16:02 [notice] 3510#3510: reconfiguring
+2026/12/15 18:16:02 [notice] 3510#3510: using the "epoll" event method
+2026/12/15 18:16:02 [notice] 3510#3510: start worker processes
+2026/12/15 18:16:02 [notice] 3510#3510: start worker process 16361
+2026/12/15 18:16:02 [notice] 11073#11073: gracefully shutting down
+2026/12/15 18:16:02 [notice] 11073#11073: exiting
+2026/12/15 18:16:02 [notice] 11073#11073: exit
+2026/12/15 18:16:02 [notice] 3510#3510: signal 17 (SIGCHLD) received from 11073
+2026/12/15 18:16:02 [notice] 3510#3510: worker process 11073 exited with code 0
+2026/12/15 18:16:02 [notice] 3510#3510: signal 29 (SIGIO) received
+2026/12/15 18:17:58 [notice] 3510#3510: signal 1 (SIGHUP) received from 3497, reconfiguring
+2026/12/15 18:17:58 [notice] 3510#3510: reconfiguring
+2026/12/15 18:17:58 [notice] 3510#3510: using the "epoll" event method
+2026/12/15 18:17:58 [notice] 3510#3510: start worker processes
+2026/12/15 18:17:58 [notice] 3510#3510: start worker process 19143
+2026/12/15 18:17:58 [notice] 16361#16361: gracefully shutting down
+2026/12/15 18:17:58 [notice] 16361#16361: exiting
+2026/12/15 18:17:58 [notice] 16361#16361: exit
+2026/12/15 18:17:58 [notice] 3510#3510: signal 17 (SIGCHLD) received from 16361
+2026/12/15 18:17:58 [notice] 3510#3510: worker process 16361 exited with code 0
+2026/12/15 18:17:58 [notice] 3510#3510: signal 29 (SIGIO) received

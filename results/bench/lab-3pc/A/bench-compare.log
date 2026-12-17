@@ -1,0 +1,487 @@
+{
+  "run_id": "A-lab-3pc-verify-20261215-184615-1b78",
+  "kind": "verify",
+  "label": "A-lab-3pc-verify",
+  "started_at": "2026-12-15T18:46:15Z",
+  "options": {
+    "url": "http://10.22.146.73:8080/api",
+    "expected": "results/bench/expected-tier1000.tsv",
+    "limit": "10",
+    "out": "results/bench/lab-3pc/A/verify",
+    "label": "A-lab-3pc-verify",
+    "run-id": "A-lab-3pc-verify-20261215-184615-1b78"
+  },
+  "client_host": {
+    "cpus": 8,
+    "client_max_heap_mb": 1970,
+    "os": "Linux 6.6.87.2-microsoft-standard-WSL2",
+    "java": "17.0.21.1+2"
+  },
+  "queries": 300,
+  "identical": 300,
+  "different": 0
+}
+{
+  "run_id": "A-lab-3pc-search-c1-20261215-184616-eb4a",
+  "kind": "search",
+  "label": "A-lab-3pc-search-c1",
+  "started_at": "2026-12-15T18:46:17Z",
+  "options": {
+    "url": "http://10.22.146.73:8080/api",
+    "queries": "bench/queries-tier1000.txt",
+    "concurrency": "1",
+    "warmup": "5",
+    "duration": "30",
+    "limit": "10",
+    "timeout": "30",
+    "expected": "results/bench/expected-tier1000.tsv",
+    "out": "results/bench/lab-3pc/A/search-c1-r1",
+    "label": "A-lab-3pc-search-c1",
+    "run-id": "A-lab-3pc-search-c1-20261215-184616-eb4a"
+  },
+  "client_host": {
+    "cpus": 8,
+    "client_max_heap_mb": 1970,
+    "os": "Linux 6.6.87.2-microsoft-standard-WSL2",
+    "java": "17.0.21.1+2"
+  },
+  "queries": 300,
+  "verified": true,
+  "concurrency": 1,
+  "measured_s": 30,
+  "requests": 16860,
+  "errors": 0,
+  "timeouts": 0,
+  "error_rate": 0.0,
+  "throughput_qps": 562.0,
+  "latency_ms": {
+    "n": 16860,
+    "mean": 1.75,
+    "sd": 0.62,
+    "min": 0.75,
+    "p50": 1.69,
+    "p90": 2.38,
+    "p95": 2.72,
+    "p99": 3.56,
+    "max": 13.07
+  },
+  "checked_results": 16860,
+  "wrong_results": 0,
+  "empty_results": 3823,
+  "results_total": {
+    "n": 16860,
+    "mean": 26.57,
+    "sd": 76.67,
+    "min": 0.0,
+    "p50": 3.0,
+    "p90": 79.0,
+    "p95": 127.0,
+    "p99": 354.0,
+    "max": 701.0
+  },
+  "served_by": {
+    "lab-pc-69/12eb0aa0-6036-4d1a-9714-772e789fca5b": 5620,
+    "lab-pc-70/c6798db2-31bc-4443-81bc-ad1391e6c67c": 5620,
+    "lab-pc-73/f25f81e0-e7de-4de3-8331-d0a760912bf8": 5620
+  }
+}
+{
+  "run_id": "A-lab-3pc-search-c8-20261215-184652-ba26",
+  "kind": "search",
+  "label": "A-lab-3pc-search-c8",
+  "started_at": "2026-12-15T18:46:52Z",
+  "options": {
+    "url": "http://10.22.146.73:8080/api",
+    "queries": "bench/queries-tier1000.txt",
+    "concurrency": "8",
+    "warmup": "5",
+    "duration": "30",
+    "limit": "10",
+    "timeout": "30",
+    "expected": "results/bench/expected-tier1000.tsv",
+    "out": "results/bench/lab-3pc/A/search-c8-r1",
+    "label": "A-lab-3pc-search-c8",
+    "run-id": "A-lab-3pc-search-c8-20261215-184652-ba26"
+  },
+  "client_host": {
+    "cpus": 8,
+    "client_max_heap_mb": 1970,
+    "os": "Linux 6.6.87.2-microsoft-standard-WSL2",
+    "java": "17.0.21.1+2"
+  },
+  "queries": 300,
+  "verified": true,
+  "concurrency": 8,
+  "measured_s": 30,
+  "requests": 158523,
+  "errors": 0,
+  "timeouts": 0,
+  "error_rate": 0.0,
+  "throughput_qps": 5284.1,
+  "latency_ms": {
+    "n": 158523,
+    "mean": 1.5,
+    "sd": 1.0,
+    "min": 0.6,
+    "p50": 1.36,
+    "p90": 2.08,
+    "p95": 2.52,
+    "p99": 3.76,
+    "max": 144.93
+  },
+  "checked_results": 158523,
+  "wrong_results": 0,
+  "empty_results": 35933,
+  "results_total": {
+    "n": 158523,
+    "mean": 26.58,
+    "sd": 76.73,
+    "min": 0.0,
+    "p50": 3.0,
+    "p90": 79.0,
+    "p95": 127.0,
+    "p99": 354.0,
+    "max": 701.0
+  },
+  "served_by": {
+    "lab-pc-69/12eb0aa0-6036-4d1a-9714-772e789fca5b": 52839,
+    "lab-pc-70/c6798db2-31bc-4443-81bc-ad1391e6c67c": 52842,
+    "lab-pc-73/f25f81e0-e7de-4de3-8331-d0a760912bf8": 52842
+  }
+}
+{
+  "run_id": "A-lab-3pc-search-c32-20261215-184729-b7ea",
+  "kind": "search",
+  "label": "A-lab-3pc-search-c32",
+  "started_at": "2026-12-15T18:47:29Z",
+  "options": {
+    "url": "http://10.22.146.73:8080/api",
+    "queries": "bench/queries-tier1000.txt",
+    "concurrency": "32",
+    "warmup": "5",
+    "duration": "30",
+    "limit": "10",
+    "timeout": "30",
+    "expected": "results/bench/expected-tier1000.tsv",
+    "out": "results/bench/lab-3pc/A/search-c32-r1",
+    "label": "A-lab-3pc-search-c32",
+    "run-id": "A-lab-3pc-search-c32-20261215-184729-b7ea"
+  },
+  "client_host": {
+    "cpus": 8,
+    "client_max_heap_mb": 1970,
+    "os": "Linux 6.6.87.2-microsoft-standard-WSL2",
+    "java": "17.0.21.1+2"
+  },
+  "queries": 300,
+  "verified": true,
+  "concurrency": 32,
+  "measured_s": 30,
+  "requests": 237888,
+  "errors": 0,
+  "timeouts": 0,
+  "error_rate": 0.0,
+  "throughput_qps": 7929.6,
+  "latency_ms": {
+    "n": 237888,
+    "mean": 4.01,
+    "sd": 2.8,
+    "min": 0.76,
+    "p50": 3.34,
+    "p90": 6.55,
+    "p95": 8.17,
+    "p99": 14.37,
+    "max": 76.46
+  },
+  "checked_results": 237888,
+  "wrong_results": 0,
+  "empty_results": 53956,
+  "results_total": {
+    "n": 237888,
+    "mean": 26.67,
+    "sd": 77.01,
+    "min": 0.0,
+    "p50": 3.0,
+    "p90": 80.0,
+    "p95": 139.0,
+    "p99": 463.0,
+    "max": 701.0
+  },
+  "served_by": {
+    "lab-pc-69/12eb0aa0-6036-4d1a-9714-772e789fca5b": 79294,
+    "lab-pc-70/c6798db2-31bc-4443-81bc-ad1391e6c67c": 79297,
+    "lab-pc-73/f25f81e0-e7de-4de3-8331-d0a760912bf8": 79297
+  }
+}
+{
+  "run_id": "A-lab-3pc-ramp-20261215-184806-66e9",
+  "kind": "ramp",
+  "label": "A-lab-3pc-ramp",
+  "started_at": "2026-12-15T18:48:06Z",
+  "options": {
+    "url": "http://10.22.146.73:8080/api",
+    "queries": "bench/queries-tier1000.txt",
+    "steps": "1,2,4,8,16,32",
+    "warmup": "5",
+    "step-duration": "15",
+    "limit": "10",
+    "timeout": "10",
+    "max-error-rate": "0.01",
+    "max-p95-ms": "1000.0",
+    "min-gain": "0.05",
+    "expected": "results/bench/expected-tier1000.tsv",
+    "out": "results/bench/lab-3pc/A/ramp-r1",
+    "label": "A-lab-3pc-ramp",
+    "run-id": "A-lab-3pc-ramp-20261215-184806-66e9"
+  },
+  "client_host": {
+    "cpus": 8,
+    "client_max_heap_mb": 1970,
+    "os": "Linux 6.6.87.2-microsoft-standard-WSL2",
+    "java": "17.0.21.1+2"
+  },
+  "queries": 300,
+  "verified": true,
+  "steps_run": 6,
+  "stop_reason": "all steps done",
+  "peak_concurrency": 32,
+  "peak_qps": 10200.73,
+  "peak_p95_ms": 5.73,
+  "knee_concurrency": null,
+  "wrong_results": 0
+}
+{
+  "run_id": "A-lab-3pc-search-c1-20261215-185007-3fb7",
+  "kind": "search",
+  "label": "A-lab-3pc-search-c1",
+  "started_at": "2026-12-15T18:50:07Z",
+  "options": {
+    "url": "http://10.22.146.73:8080/api",
+    "queries": "bench/queries-tier1000.txt",
+    "concurrency": "1",
+    "warmup": "5",
+    "duration": "30",
+    "limit": "10",
+    "timeout": "30",
+    "expected": "results/bench/expected-tier1000.tsv",
+    "out": "results/bench/lab-3pc/A/search-c1-r2",
+    "label": "A-lab-3pc-search-c1",
+    "run-id": "A-lab-3pc-search-c1-20261215-185007-3fb7"
+  },
+  "client_host": {
+    "cpus": 8,
+    "client_max_heap_mb": 1970,
+    "os": "Linux 6.6.87.2-microsoft-standard-WSL2",
+    "java": "17.0.21.1+2"
+  },
+  "queries": 300,
+  "verified": true,
+  "concurrency": 1,
+  "measured_s": 30,
+  "requests": 17426,
+  "errors": 0,
+  "timeouts": 0,
+  "error_rate": 0.0,
+  "throughput_qps": 580.87,
+  "latency_ms": {
+    "n": 17426,
+    "mean": 1.69,
+    "sd": 0.41,
+    "min": 0.84,
+    "p50": 1.63,
+    "p90": 2.18,
+    "p95": 2.38,
+    "p99": 2.93,
+    "max": 9.03
+  },
+  "checked_results": 17426,
+  "wrong_results": 0,
+  "empty_results": 3951,
+  "results_total": {
+    "n": 17426,
+    "mean": 26.58,
+    "sd": 76.75,
+    "min": 0.0,
+    "p50": 3.0,
+    "p90": 79.0,
+    "p95": 139.0,
+    "p99": 354.0,
+    "max": 701.0
+  },
+  "served_by": {
+    "lab-pc-69/12eb0aa0-6036-4d1a-9714-772e789fca5b": 5809,
+    "lab-pc-70/c6798db2-31bc-4443-81bc-ad1391e6c67c": 5809,
+    "lab-pc-73/f25f81e0-e7de-4de3-8331-d0a760912bf8": 5808
+  }
+}
+{
+  "run_id": "A-lab-3pc-search-c8-20261215-185043-2260",
+  "kind": "search",
+  "label": "A-lab-3pc-search-c8",
+  "started_at": "2026-12-15T18:50:43Z",
+  "options": {
+    "url": "http://10.22.146.73:8080/api",
+    "queries": "bench/queries-tier1000.txt",
+    "concurrency": "8",
+    "warmup": "5",
+    "duration": "30",
+    "limit": "10",
+    "timeout": "30",
+    "expected": "results/bench/expected-tier1000.tsv",
+    "out": "results/bench/lab-3pc/A/search-c8-r2",
+    "label": "A-lab-3pc-search-c8",
+    "run-id": "A-lab-3pc-search-c8-20261215-185043-2260"
+  },
+  "client_host": {
+    "cpus": 8,
+    "client_max_heap_mb": 1970,
+    "os": "Linux 6.6.87.2-microsoft-standard-WSL2",
+    "java": "17.0.21.1+2"
+  },
+  "queries": 300,
+  "verified": true,
+  "concurrency": 8,
+  "measured_s": 30,
+  "requests": 159945,
+  "errors": 0,
+  "timeouts": 0,
+  "error_rate": 0.0,
+  "throughput_qps": 5331.5,
+  "latency_ms": {
+    "n": 159945,
+    "mean": 1.49,
+    "sd": 0.85,
+    "min": 0.62,
+    "p50": 1.34,
+    "p90": 2.05,
+    "p95": 2.54,
+    "p99": 4.05,
+    "max": 31.21
+  },
+  "checked_results": 159945,
+  "wrong_results": 0,
+  "empty_results": 36283,
+  "results_total": {
+    "n": 159945,
+    "mean": 26.55,
+    "sd": 76.71,
+    "min": 0.0,
+    "p50": 3.0,
+    "p90": 79.0,
+    "p95": 127.0,
+    "p99": 354.0,
+    "max": 701.0
+  },
+  "served_by": {
+    "lab-pc-69/12eb0aa0-6036-4d1a-9714-772e789fca5b": 53315,
+    "lab-pc-70/c6798db2-31bc-4443-81bc-ad1391e6c67c": 53314,
+    "lab-pc-73/f25f81e0-e7de-4de3-8331-d0a760912bf8": 53316
+  }
+}
+{
+  "run_id": "A-lab-3pc-search-c32-20261215-185119-46ec",
+  "kind": "search",
+  "label": "A-lab-3pc-search-c32",
+  "started_at": "2026-12-15T18:51:19Z",
+  "options": {
+    "url": "http://10.22.146.73:8080/api",
+    "queries": "bench/queries-tier1000.txt",
+    "concurrency": "32",
+    "warmup": "5",
+    "duration": "30",
+    "limit": "10",
+    "timeout": "30",
+    "expected": "results/bench/expected-tier1000.tsv",
+    "out": "results/bench/lab-3pc/A/search-c32-r2",
+    "label": "A-lab-3pc-search-c32",
+    "run-id": "A-lab-3pc-search-c32-20261215-185119-46ec"
+  },
+  "client_host": {
+    "cpus": 8,
+    "client_max_heap_mb": 1970,
+    "os": "Linux 6.6.87.2-microsoft-standard-WSL2",
+    "java": "17.0.21.1+2"
+  },
+  "queries": 300,
+  "verified": true,
+  "concurrency": 32,
+  "measured_s": 30,
+  "requests": 285793,
+  "errors": 0,
+  "timeouts": 0,
+  "error_rate": 0.0,
+  "throughput_qps": 9526.43,
+  "latency_ms": {
+    "n": 285793,
+    "mean": 3.34,
+    "sd": 2.08,
+    "min": 0.75,
+    "p50": 2.86,
+    "p90": 5.19,
+    "p95": 6.38,
+    "p99": 10.33,
+    "max": 39.73
+  },
+  "checked_results": 285793,
+  "wrong_results": 0,
+  "empty_results": 64845,
+  "results_total": {
+    "n": 285793,
+    "mean": 26.57,
+    "sd": 76.81,
+    "min": 0.0,
+    "p50": 3.0,
+    "p90": 79.0,
+    "p95": 139.0,
+    "p99": 463.0,
+    "max": 701.0
+  },
+  "served_by": {
+    "lab-pc-69/12eb0aa0-6036-4d1a-9714-772e789fca5b": 95263,
+    "lab-pc-70/c6798db2-31bc-4443-81bc-ad1391e6c67c": 95264,
+    "lab-pc-73/f25f81e0-e7de-4de3-8331-d0a760912bf8": 95266
+  }
+}
+{
+  "run_id": "A-lab-3pc-ramp-20261215-185156-fa60",
+  "kind": "ramp",
+  "label": "A-lab-3pc-ramp",
+  "started_at": "2026-12-15T18:51:56Z",
+  "options": {
+    "url": "http://10.22.146.73:8080/api",
+    "queries": "bench/queries-tier1000.txt",
+    "steps": "1,2,4,8,16,32",
+    "warmup": "5",
+    "step-duration": "15",
+    "limit": "10",
+    "timeout": "10",
+    "max-error-rate": "0.01",
+    "max-p95-ms": "1000.0",
+    "min-gain": "0.05",
+    "expected": "results/bench/expected-tier1000.tsv",
+    "out": "results/bench/lab-3pc/A/ramp-r2",
+    "label": "A-lab-3pc-ramp",
+    "run-id": "A-lab-3pc-ramp-20261215-185156-fa60"
+  },
+  "client_host": {
+    "cpus": 8,
+    "client_max_heap_mb": 1970,
+    "os": "Linux 6.6.87.2-microsoft-standard-WSL2",
+    "java": "17.0.21.1+2"
+  },
+  "queries": 300,
+  "verified": true,
+  "steps_run": 6,
+  "stop_reason": "all steps done",
+  "peak_concurrency": 32,
+  "peak_qps": 8187.07,
+  "peak_p95_ms": 7.83,
+  "knee_concurrency": null,
+  "wrong_results": 0
+}
+{
+  "out": "results/bench/lab-3pc/A/aggregate.csv",
+  "labels": 5,
+  "summaries": 9
+}
+results in results/bench/lab-3pc/A (runs.csv maps run ids to folders)

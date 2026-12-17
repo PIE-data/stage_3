@@ -1,0 +1,56 @@
+{
+  "run_id": "A-2pc-run-01",
+  "ended_utc": "2026-12-15T18:32:28.720249+00:00",
+  "total_attempts": 2042,
+  "operations": 2041,
+  "retry_attempts": 1,
+  "by_phase": {
+    "baseline": {
+      "attempts": 700,
+      "outcomes": {
+        "success": 700
+      },
+      "statuses": {
+        "200": 700
+      },
+      "latency_ms_p50": 2.502,
+      "latency_ms_p95": 3.696
+    },
+    "fault": {
+      "attempts": 885,
+      "outcomes": {
+        "success": 884,
+        "failure": 1
+      },
+      "statuses": {
+        "200": 884,
+        "502": 1
+      },
+      "latency_ms_p50": 2.38,
+      "latency_ms_p95": 3.546
+    },
+    "recovery": {
+      "attempts": 176,
+      "outcomes": {
+        "success": 176
+      },
+      "statuses": {
+        "200": 176
+      },
+      "latency_ms_p50": 2.609,
+      "latency_ms_p95": 5.733
+    },
+    "after": {
+      "attempts": 281,
+      "outcomes": {
+        "success": 281
+      },
+      "statuses": {
+        "200": 281
+      },
+      "latency_ms_p50": 2.886,
+      "latency_ms_p95": 5.278
+    }
+  },
+  "completed": true
+}

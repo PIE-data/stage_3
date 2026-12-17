@@ -1,0 +1,5 @@
+state: running (pid 2187)
+health: {"status":"UP","service":"corpus-mirror"}
+requests_by_status: {200: 1001}
+unique_200_books: 1000
+duplicate_200_books: 1

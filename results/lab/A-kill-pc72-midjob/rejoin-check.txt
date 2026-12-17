@@ -1,0 +1,10 @@
+10.22.146.73:7101        ready=200 node=lab-pc-73 worker=3f706d3f roles=crawl,index,search
+10.22.146.69:7101        ready=200 node=lab-pc-69 worker=5ecf380c roles=crawl,index,search
+10.22.146.70:7101        ready=503 node=lab-pc-70 worker=3ee92b7a roles=crawl,index,search
+10.22.146.71:7101        ready=503 node=lab-pc-71 worker=339f56d1 roles=crawl,index,search
+10.22.146.72:7101        ready=200 node=lab-pc-72 worker=043bafe3 roles=crawl,index,search
+  10.22.146.73:7101: lab-pc-69/5ecf380c, lab-pc-70/3ee92b7a, lab-pc-71/339f56d1, lab-pc-72
+  10.22.146.69:7101: lab-pc-69/5ecf380c, lab-pc-70/3ee92b7a, lab-pc-71/339f56d1, lab-pc-72
+  10.22.146.70:7101: lab-pc-69/5ecf380c, lab-pc-70/3ee92b7a, lab-pc-71/339f56d1, lab-pc-72
+  10.22.146.71:7101: lab-pc-69/5ecf380c, lab-pc-70/3ee92b7a, lab-pc-71/339f56d1, lab-pc-72
+  10.22.146.72:7101: lab-pc-69/5ecf380c, lab-pc-70/3ee92b7a, lab-pc-71/339f56d1, lab-pc-72
