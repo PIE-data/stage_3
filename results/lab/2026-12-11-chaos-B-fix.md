@@ -5,7 +5,8 @@ before the run folders (`results/chaos/B-fix-run-01..03/`) had been copied off l
 values below were read from the terminal output of the tools during the runs (`summary.json`
 printed with `head`, backend changes printed from `observations.jsonl`, the readiness log filtered
 with `grep -v ' 200 '`, kill times printed by `date` on lab-pc-105). They cannot be re-checked
-from raw files. The same happened to the three runs of 10 Dec (before the fix).
+from raw files. The raw files of the three runs of 10 Dec (before the fix), thought lost too,
+were found later: `results/chaos/B-run-01..03/` (see `2026-12-10-design-B.md`).
 
 ## Set-up
 
@@ -32,8 +33,9 @@ from raw files. The same happened to the three runs of 10 Dec (before the fix).
 
 Phases printed for run 03: baseline 728, fault 1080, recovery 212, after 87 queries, all 200.
 
-Before the fix (10 Dec, three runs, raw data also lost): after the rejoin every worker reported
-NOT_READY ("search: index partitions migrating") for 3–4 s and the gateway returned 63–67 × 503.
+Before the fix (10 Dec, three runs, `results/chaos/B-run-01..03/`): after the rejoin every worker
+reported NOT_READY ("search: index partitions migrating") for 3–4 s and the gateway returned
+63–67 × 503; in runs 01 and 02 the kill also caused 23 × 502.
 After the fix: 0 × 503 and 0 NOT_READY in the three runs. The two sets of runs used different PCs
 with the same hardware.
 
