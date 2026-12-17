@@ -1,0 +1,21 @@
+{
+  "started_utc": "2026-12-15T20:15:06.494444+00:00",
+  "consul": "http://127.0.0.1:8500",
+  "gateway_runtime": "/home/entrar/s3-cluster/cluster-b-lab-pc-73/gateway/20261215T195403.087684Z",
+  "interval_s": 0.5,
+  "timeout_s": 2.0,
+  "duration_s": null,
+  "gateway_log_initial_offsets": {
+    "access.jsonl": 931492834,
+    "membership.jsonl": 158,
+    "error.log": 21278,
+    "template.log": 0
+  },
+  "ended_utc": "2026-12-15T20:18:12.706754+00:00",
+  "counts": {
+    "samples": 373,
+    "changes": 5,
+    "consul_errors": 0,
+    "gateway_errors": 0
+  }
+}

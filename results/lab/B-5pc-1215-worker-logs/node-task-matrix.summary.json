@@ -1,0 +1,10 @@
+{
+  "design": "B",
+  "workers": 5,
+  "complete": true,
+  "missing_evidence": [],
+  "ignored_non_json_lines": 20,
+  "supporting_infrastructure": [],
+  "expected_workers_supplied": false,
+  "scope": "Only supplied logs; counts are distinct IDs per worker and role, not cluster throughput."
+}
